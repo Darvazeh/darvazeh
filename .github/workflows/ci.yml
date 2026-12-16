@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read   # paths-filter lists the PR's changed files
 
 jobs:
   changes:
