@@ -14,7 +14,8 @@ Thanks for helping! The most useful contributions right now:
 |---|---|
 | `core/` | Go core shared by every platform: server lists, checks, relay, local API |
 | `apps/linux/` | Linux app (Python + GTK 4), today's shipping version |
-| `apps/windows/`, `apps/macos/`, `apps/ios/`, `apps/android/` | coming; each is a thin UI on top of `core/` |
+| `apps/windows/` | Windows tray app (WinUI 3, C#) on top of `core/` |
+| `apps/macos/`, `apps/ios/`, `apps/android/` | coming; each is a thin UI on top of `core/` |
 | `docs/` | design notes and the [local API](docs/api.md) every app talks to |
 | `assets/` | logo, banner, screenshots shared by all apps |
 

@@ -14,3 +14,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+  - package-ecosystem: nuget
+    directories: [/apps/windows/src/Darvazeh, /apps/windows/tests/Darvazeh.Tests]
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope

@@ -47,6 +47,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" dist/* --clobber
 
+  windows:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: windows-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/windows
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+      - name: Build
+        run: ./build.ps1 -Version $env:TAG.TrimStart('v')
+      - name: Installers
+        run: ./installer/build.ps1 -Version $env:TAG.TrimStart('v')
+      - name: Portable zips and checksums
+        run: |
+          $ver = $env:TAG.TrimStart('v')
+          foreach ($arch in 'x64', 'arm64') {
+            Copy-Item ../../LICENSE "dist/$arch/LICENSE.txt"
+            Compress-Archive -Path "dist/$arch/*" -DestinationPath "dist/Darvazeh-$ver-windows-$arch-portable.zip"
+          }
+          Get-ChildItem dist/*.exe, dist/*.zip | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content dist/SHA256SUMS-windows.txt
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:TAG (Get-ChildItem dist/*.exe, dist/*.zip, dist/SHA256SUMS-windows.txt) --clobber
+
   macos:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'

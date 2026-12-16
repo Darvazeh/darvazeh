@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The flyout above the tray icon: a short-lived surface, so Acrylic (docs/design.md).
+  The state in one big word, the gate switch, the mode pills, then the
+  connection and the server. Everything else is in Settings.
+-->
+<Window
+    x:Class="Darvazeh.Views.FlyoutWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="دروازه">
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+
+    <StackPanel x:Name="Root" FlowDirection="RightToLeft" Padding="16,12,16,16" Spacing="12">
+
+        <!-- Header: the logo and the wordmark, the only place besides the knob where the logo appears. -->
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Image Source="ms-appx:///Assets/logo.png" Width="22" Height="22" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="دروازه" FontFamily="{StaticResource WordmarkFont}" FontSize="20"
+                       VerticalAlignment="Center" />
+            <Button Grid.Column="2" x:Name="SettingsButton" Style="{StaticResource SubtleButtonStyle}" Padding="8"
+                    AutomationProperties.Name="تنظیمات" ToolTipService.ToolTip="تنظیمات (Ctrl+S)" Click="OnSettings">
+                <FontIcon Glyph="&#xE713;" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <!-- First run: Windows hides new tray icons in the overflow. -->
+        <InfoBar x:Name="TrayTip" Severity="Informational" IsOpen="False" Closed="OnTipClosed"
+                 Title="آیکون دروازه را کنار ساعت نگه دار"
+                 Message="ویندوز آیکون‌های جدید را پشت فلش ^ کنار ساعت پنهان می‌کند. آیکون دروازه را از آنجا روی نوار وظیفه بکش." />
+
+        <!-- The state in one big word, one line under it, then the one action. -->
+        <StackPanel Spacing="2" Margin="0,4,0,0">
+            <TextBlock x:Name="StateTitle" Style="{StaticResource StateWordStyle}" HorizontalAlignment="Center"
+                       TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="StateLine" Style="{StaticResource BodyTextBlockStyle}" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <!--
+          The gate switch: a real toggle whose round knob is the gate logo. Off: knob at the start (right in
+          right-to-left), grey gate. On: knob at the end, turquoise and gold gate, turquoise track with a glow.
+          Connecting: the gold glow pulses. The glow is a composition shadow drawn behind the track (GlowHost).
+        -->
+        <Grid HorizontalAlignment="Center" Margin="0,10,0,6">
+            <Grid x:Name="GlowHost" Width="184" Height="76" />
+            <ToggleButton x:Name="GateSwitch" Width="184" Height="76" CornerRadius="38" Padding="0"
+                          UseSystemFocusVisuals="True" FocusVisualMargin="-3" Click="OnPower"
+                          PointerEntered="OnSwitchEnter" PointerExited="OnSwitchExit"
+                          AutomationProperties.Name="روشن کردن دروازه">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </ControlTemplate>
+                </ToggleButton.Template>
+                <Grid Width="184" Height="76">
+                    <Rectangle x:Name="Track" RadiusX="38" RadiusY="38" StrokeThickness="1"
+                               Fill="{ThemeResource TrackOffBrush}" Stroke="{ThemeResource BrandBorderBrush}" />
+                    <Grid x:Name="Knob" Width="64" Height="64" Margin="6,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="KnobShift" />
+                        </Grid.RenderTransform>
+                        <Ellipse x:Name="KnobFill" Fill="{ThemeResource KnobOffBrush}" />
+                        <Viewbox Width="38" Height="38" Margin="0,0,0,2">
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="GateArch" Fill="{ThemeResource GateOffArchBrush}"
+                                      Data="M4 22V13C4 8.5 8 6 12 2C16 6 20 8.5 20 13V22Z" />
+                                <Path x:Name="GateDoor" Fill="{ThemeResource GateOffDoorBrush}"
+                                      Data="M8.5 22V14.5C8.5 12.3 10.4 10.7 12 9C13.6 10.7 15.5 12.3 15.5 14.5V22Z" />
+                            </Canvas>
+                        </Viewbox>
+                    </Grid>
+                </Grid>
+            </ToggleButton>
+        </Grid>
+
+        <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed" Margin="24,0" />
+        <HyperlinkButton x:Name="RetryButton" Content="راه‌اندازی دوباره‌ی سرویس" HorizontalAlignment="Center"
+                         Visibility="Collapsed" Click="OnRetry" />
+
+        <!-- Mode pills -->
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <ToggleButton x:Name="ModeIranButton" Style="{StaticResource PillToggleStyle}" Content="فقط سایت‌های ایرانی"
+                          Click="OnMode" ToolTipService.ToolTip="سایت‌های ایرانی از ایران باز می‌شوند، بقیه مستقیم." />
+            <ToggleButton x:Name="ModeAllButton" Style="{StaticResource PillToggleStyle}" Content="همه‌ی ترافیک"
+                          Click="OnMode" ToolTipService.ToolTip="همه‌ی ترافیک از ایران رد می‌شود." />
+        </StackPanel>
+
+        <!-- A browser that was open before the PAC was installed needs one restart. -->
+        <InfoBar x:Name="StaleBar" Severity="Warning" IsOpen="False" IsClosable="True">
+            <InfoBar.ActionButton>
+                <Button x:Name="StaleButton" Click="OnRestartBrowser" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <!-- Connection, while connected -->
+        <Border x:Name="ConnectionCard" Visibility="Collapsed" Padding="12" CornerRadius="12" BorderThickness="1"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource BrandBorderBrush}">
+            <Grid RowSpacing="6" ColumnSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="LocationText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="PingText" Grid.Column="1" FlowDirection="LeftToRight"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="IP" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="IpText" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource SubtleButtonStyle}" Padding="6,2" Click="OnCopyIp"
+                            AutomationProperties.Name="کپی IP" ToolTipService.ToolTip="کپی IP">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="IspText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="TrafficText" Grid.Row="2" Grid.ColumnSpan="2"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- Server -->
+        <ComboBox x:Name="ServerBox" Header="سرور" HorizontalAlignment="Stretch" SelectionChanged="OnServer"
+                  PlaceholderText="اول وصل شو، بعد سرور را انتخاب کن" />
+
+        <!-- Footer -->
+        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="پروکسی‌های رایگان امن نیستند؛ برای بانک و رمز عبور استفاده نکن." />
+    </StackPanel>
+</Window>
