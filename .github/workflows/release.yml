@@ -2,7 +2,7 @@ name: Release
 
 # Every push to main updates a "release PR" with the next version and changelog,
 # computed from Conventional Commit messages. Merging that PR tags vX.Y.Z,
-# creates the GitHub release and attaches the files for every platform.
+# creates the GitHub release and attaches the install files.
 on:
   push:
     branches: [main]
@@ -32,22 +32,13 @@ jobs:
       TAG: ${{ needs.release-please.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: core/go.mod
       - name: Linux app (source tarball with installer)
         run: |
           mkdir -p dist
           git archive --format=tar.gz --prefix="darvazeh-${TAG#v}/" -o "dist/darvazeh-linux-${TAG#v}.tar.gz" HEAD \
             apps/linux assets scripts LICENSE README.md README.fa.md
-      - name: darvazehd for every desktop
-        working-directory: core
-        run: |
-          for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
-            os=${t%/*}; arch=${t#*/}; ext=; [ "$os" = windows ] && ext=.exe
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
-              -o "../dist/darvazehd-${TAG#v}-$os-$arch$ext" ./cmd/darvazehd
-          done
+      # darvazehd binaries are added here once core/ can actually connect (milestone "Go core").
+      # Until then it only serves a placeholder API, and a download would mislead users.
       - name: Checksums
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt

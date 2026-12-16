@@ -52,7 +52,7 @@ go run ./cmd/darvazehd   # serves the PAC file and the API on 127.0.0.1:8899
   - Scopes: `core`, `linux`, `windows`, `macos`, `android`, `ios`, `site`, `docs`, `ci`, `deps`.
   - A breaking change (for example to the [local API](docs/api.md)) gets a `!`: `feat(core)!: rename /api/use`.
 - **Versions** follow [SemVer](https://semver.org/), one version for every app. `fix` bumps the patch, `feat` the minor, `!` the major.
-- **Releases**: [release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and the changelog. Merging it tags the release, and CI attaches the Linux tarball, `darvazehd` for every desktop, and `SHA256SUMS.txt`.
+- **Releases**: [release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and the changelog. Merging it tags the release, and CI attaches the Linux tarball and `SHA256SUMS.txt` (and `darvazehd` for every desktop once the Go core can connect).
 - **Labels**: `area: …` says which part (core, linux, windows, …), `type: …` what kind of issue, `good first issue` and `help wanted` are for newcomers, `site report` for sites that still don't open.
 
 ## Pull requests
