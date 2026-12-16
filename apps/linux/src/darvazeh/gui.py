@@ -6,20 +6,30 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from . import client, config  # noqa: E402
+from . import __version__, client, config  # noqa: E402
 
 APP_ID = "io.github.darvazeh.Darvazeh"
 
 CSS = """
-* { font-family: "Noto Sans", "Noto Kufi Arabic", sans-serif; }
+/* Vazirmatn is the usual Persian UI face; Noto Sans Arabic is the fallback most distros ship. */
+* { font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Sans Arabic", "Noto Sans", sans-serif; }
 window.ic { background: linear-gradient(170deg, #121826 0%, #0b0f17 60%, #090c12 100%); color: #e8ecf4; }
+window.ic headerbar { background: #121826; border: none; box-shadow: none; color: #e8ecf4; min-height: 40px; }
+window.ic headerbar button { color: #c9d1e2; }
 
-.title     { font-size: 17px; font-weight: 700; color: #f2f5fb; }
-.subtitle  { font-size: 11px; color: #7f8aa3; }
-.muted     { color: #7f8aa3; font-size: 12px; }
-.tiny      { color: #5f6a82; font-size: 11px; }
+/* Text colours are checked against the darkest card: every one is at least 4.5:1 (WCAG AA). */
+.title     { font-size: 14px; font-weight: 700; color: #f2f5fb; }
+.subtitle  { font-size: 11px; color: #a3adc2; }
+.muted     { color: #8f9ab2; font-size: 12px; }
+.tiny      { color: #8b96ae; font-size: 12px; }
+.error     { color: #ff9b9b; font-size: 12px; }
+
+/* keyboard focus must always be visible, also on the custom-styled buttons */
+button:focus-visible, switch:focus-visible, entry:focus-within, row:focus-visible {
+  outline: 2px solid #6ea8ff; outline-offset: 2px;
+}
 
 /* --- power button --------------------------------------------------- */
 button.power {
@@ -27,9 +37,11 @@ button.power {
   background: radial-gradient(circle, #1d2536 0%, #151b28 70%);
   border: 3px solid #2a3348; color: #8792ab; font-size: 58px;
   box-shadow: 0 10px 40px rgba(0,0,0,.45);
-  transition: all 300ms ease;
+  transition: border-color 250ms ease-out, color 250ms ease-out, box-shadow 300ms ease-out, background 300ms ease-out;
 }
 button.power:hover { border-color: #3a4560; color: #c3cbdc; }
+button.power:active { box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+button.power:disabled { opacity: .45; }
 button.power.on {
   background: radial-gradient(circle, #1a4a37 0%, #12301f 70%);
   border-color: #2fd38a; color: #7dffc1;
@@ -70,6 +82,11 @@ button.power.busy {
 .stat-k { font-size: 11px; color: #7f8aa3; }
 .dot-on { color: #3ee69a; }
 
+.note {
+  background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px; padding: 10px 14px; color: #a3adc2; font-size: 12px;
+}
+
 .banner {
   background: rgba(242,181,68,.10); border: 1px solid rgba(242,181,68,.35);
   border-radius: 14px; padding: 10px 14px; color: #ffd98c;
@@ -88,6 +105,7 @@ list.servers { background: transparent; }
 list.servers row { border-radius: 10px; padding: 8px 10px; }
 list.servers row:hover { background: rgba(255,255,255,.05); }
 list.servers row.current { background: rgba(47,211,138,.10); }
+list.servers row:disabled { opacity: .75; }
 entry { background: #161c29; border: 1px solid #262f42; border-radius: 10px; color: #e8ecf4; padding: 6px 10px; }
 textview, textview text { background: #0e131d; color: #9aa6bf; font-family: monospace; font-size: 11px; }
 progressbar trough { background: #1b2232; min-height: 6px; border-radius: 6px; }
@@ -97,7 +115,16 @@ switch:checked { background: #2fd38a; }
 switch slider { background: #ffffff; border-radius: 999px; min-width: 20px; min-height: 20px; border: none; box-shadow: none; }
 """
 
-STATE_TEXT = {"disconnected": "وصل نیستید", "connecting": "در حال اتصال…", "connected": "متصل · IP ایران"}
+STATE_TEXT = {"disconnected": "وصل نیستید", "connecting": "در حال اتصال…", "connected": "متصل · IP ایران",
+              "offline": "سرویس در دسترس نیست"}
+
+# The server lists name cities in English; show the common ones in Persian.
+CITY_FA = {
+    "tehran": "تهران", "mashhad": "مشهد", "isfahan": "اصفهان", "esfahan": "اصفهان", "shiraz": "شیراز",
+    "tabriz": "تبریز", "karaj": "کرج", "qom": "قم", "ahvaz": "اهواز", "kerman": "کرمان", "rasht": "رشت",
+    "yazd": "یزد", "urmia": "ارومیه", "kermanshah": "کرمانشاه", "hamadan": "همدان", "zanjan": "زنجان",
+    "arak": "اراک", "ardabil": "اردبیل", "sari": "ساری", "gorgan": "گرگان", "bandar abbas": "بندرعباس",
+}
 
 
 def human(n):
@@ -112,6 +139,15 @@ def duration(sec):
     sec = int(sec)
     h, m, s = sec // 3600, sec % 3600 // 60, sec % 60
     return f"{h}:{m:02}:{s:02}" if h else f"{m:02}:{s:02}"
+
+
+def city(name):
+    return CITY_FA.get((name or "").strip().lower(), name) if name else "ایران"
+
+
+def latency(sec):
+    """Round-trip time in milliseconds: easier to compare at a glance than fractions of a second."""
+    return f"{round((sec or 0) * 1000)} ms"
 
 
 def ltr(text):
@@ -135,8 +171,27 @@ class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="Darvazeh")
         self.add_css_class("ic")
-        self.set_default_size(440, 800)
+        self.set_default_size(420, 720)  # fits a 768 px tall laptop screen with the panel
         self.set_icon_name(APP_ID)
+
+        # GNOME HIG: a header bar with one primary menu instead of extra buttons in the content
+        bar = Gtk.HeaderBar()
+        menu = Gio.Menu()
+        menu.append("به‌روزرسانی لیست سرورها", "app.update")
+        menu.append("باز کردن پوشه‌ی گزارش", "app.open-log")
+        section = Gio.Menu()
+        section.append("درباره‌ی دروازه", "app.about")
+        section.append("بستن پنجره", "window.close")
+        menu.append_section(None, section)
+        mb = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="منو")
+        mb.update_property([Gtk.AccessibleProperty.LABEL], ["منوی اصلی"])
+        bar.pack_end(mb)
+        # brand lives in the title bar, so the content starts with what matters: the connect button
+        tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        tbox.append(label("دروازه · Darvazeh", "title"))
+        tbox.append(label("سایت‌های ایرانی از هر جای دنیا", "subtitle"))
+        bar.set_title_widget(tbox)
+        self.set_titlebar(bar)
         self.st = {}
         self.log_since = 0
         self.servers_sig = None
@@ -148,19 +203,9 @@ class Window(Gtk.ApplicationWindow):
                        margin_top=18, margin_bottom=18, margin_start=22, margin_end=22)
         scroll.set_child(root)
 
-        # ---- header
-        head = Gtk.Box(spacing=10)
-        icon = Gtk.Image.new_from_icon_name(APP_ID)
-        icon.set_pixel_size(28)
-        head.append(icon)
-        tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        tbox.append(label("Darvazeh", "title", 0))
-        tbox.append(label("دروازه · سایت‌های ایرانی از هر جای دنیا", "subtitle", 0))
-        head.append(tbox)
-        root.append(head)
 
         # ---- power
-        self.power = Gtk.Button(label="⏻", halign=Gtk.Align.CENTER, margin_top=14)
+        self.power = Gtk.Button(label="⏻", halign=Gtk.Align.CENTER, margin_top=6)
         self.power.add_css_class("power")
         self.power.connect("clicked", self.on_power)
         root.append(self.power)
@@ -239,6 +284,7 @@ class Window(Gtk.ApplicationWindow):
         sh.append(self.srv_title)
         self.upd_btn = Gtk.Button(label="به‌روزرسانی لیست")
         self.upd_btn.add_css_class("pill")
+        self.upd_btn.set_tooltip_text("دانلود و تست دوباره‌ی لیست سرورها (F5)")
         self.upd_btn.connect("clicked", lambda *_: self.post("/api/update"))
         sh.append(self.upd_btn)
         srv.append(sh)
@@ -254,14 +300,23 @@ class Window(Gtk.ApplicationWindow):
         exp_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=8)
         exp_box.append(lb_scroll)
         add = Gtk.Box(spacing=8)
-        self.add_entry = Gtk.Entry(placeholder_text="سرور خودت: socks5://1.2.3.4:1080", hexpand=True)
+        add_title = label("سرور خودت را اضافه کن", "k", 0)
+        exp_box.append(add_title)
+        self.add_entry = Gtk.Entry(placeholder_text="socks5://1.2.3.4:1080", hexpand=True)
         self.add_entry.set_direction(Gtk.TextDirection.LTR)
+        self.add_entry.update_property([Gtk.AccessibleProperty.LABEL], ["آدرس سرور خودت"])
+        self.add_entry.connect("activate", self.on_add)
+        self.add_entry.connect("changed", lambda *_: self.add_msg.set_visible(False))
         add.append(self.add_entry)
-        add_btn = Gtk.Button(label="افزودن")
-        add_btn.add_css_class("pill")
-        add_btn.connect("clicked", self.on_add)
-        add.append(add_btn)
+        self.add_btn = Gtk.Button(label="افزودن")
+        self.add_btn.add_css_class("pill")
+        self.add_btn.connect("clicked", self.on_add)
+        add.append(self.add_btn)
         exp_box.append(add)
+        self.add_msg = label("", "tiny", 0, False)
+        self.add_msg.set_wrap(True)
+        self.add_msg.set_visible(False)
+        exp_box.append(self.add_msg)
         exp.set_child(exp_box)
         srv.append(exp)
         root.append(srv)
@@ -287,7 +342,13 @@ class Window(Gtk.ApplicationWindow):
         opt.append(lexp)
         root.append(opt)
 
-        root.append(label("⚠ پروکسی‌های رایگان امن نیستند؛ برای بانک و رمز عبور استفاده نکن.", "tiny", wrap=True))
+        note = label("پروکسی‌های رایگان امن نیستند؛ برای بانک، پرداخت و رمز عبور از دروازه استفاده نکن.",
+                     "note", 0, False)
+        note.set_wrap(True)
+        root.append(note)
+
+        self.last_state = None
+        self.user_disconnect = False
 
         self.render()
         threading.Thread(target=self._start, daemon=True).start()
@@ -310,12 +371,15 @@ class Window(Gtk.ApplicationWindow):
                 client.ensure_service(wait=3)
             time.sleep(1)
 
-    def post(self, path, **params):
+    def post(self, path, done=None, **params):
         def run():
             try:
-                client.call(path, "POST", **params)
+                res = client.call(path, "POST", **params)
             except Exception as e:
                 GLib.idle_add(self.add_log, f"error: {e}")
+                res = {"ok": False, "error": str(e)}
+            if done:
+                GLib.idle_add(done, res)
         threading.Thread(target=run, daemon=True).start()
 
     def set_sub(self, text):
@@ -338,6 +402,11 @@ class Window(Gtk.ApplicationWindow):
     def render(self):
         st = self.st
         state = st.get("state", "disconnected")
+        self.notify_change(state)
+        offline = state not in STATE_TEXT or state == "offline"
+        self.power.set_sensitive(not offline)
+        self.rb_ir.set_sensitive(not offline)
+        self.rb_all.set_sensitive(not offline)
         cls = {"connected": "on", "connecting": "busy"}.get(state, "off")
         for c in ("on", "busy", "off"):
             self.power.remove_css_class(c)
@@ -345,7 +414,10 @@ class Window(Gtk.ApplicationWindow):
         self.power.add_css_class(cls)
         self.state_lbl.add_css_class(cls)
         self.state_lbl.set_text(STATE_TEXT.get(state, "اتصال به سرویس…"))
-        self.power.set_tooltip_text("قطع اتصال" if state != "disconnected" else "اتصال")
+        action = "قطع اتصال" if state in ("connected", "connecting") else "اتصال"
+        self.power.set_tooltip_text(action + " (Ctrl+Enter)")
+        # the glyph ⏻ means nothing to a screen reader: give the button its action as a name
+        self.power.update_property([Gtk.AccessibleProperty.LABEL], [action])
 
         prog = st.get("progress")
         if prog and (state == "connecting" or st.get("updating")):
@@ -363,6 +435,8 @@ class Window(Gtk.ApplicationWindow):
                                       if st.get("mode") == "iran" else "همه‌ی ترافیک از ایران رد می‌شود.")
             elif state == "disconnected":
                 self.sub_lbl.set_text("برای اتصال، دکمه را بزن.")
+            elif offline:
+                self.sub_lbl.set_text("در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه…")
 
         if not self._mode_guard and "mode" in st:
             self._mode_guard = True
@@ -375,15 +449,17 @@ class Window(Gtk.ApplicationWindow):
         self.banner.set_visible(bool(stale))
         if stale:
             self.banner_name = stale[0]
-            self.banner_lbl.set_text(f"{stale[0]} از قبل باز بوده. یک‌بار ری‌استارتش کن تا از Darvazeh استفاده کند "
-                                     "(تب‌ها دوباره باز می‌شوند).")
+            # start with a Persian word: a sentence that opens with "Firefox" is laid out left-to-right
+            self.banner_lbl.set_text(f"مرورگر {ltr(stale[0])} از قبل باز بوده. یک‌بار ری‌استارتش کن تا از دروازه "
+                                     "استفاده کند؛ تب‌ها دوباره باز می‌شوند.")
             self.banner_btn.set_label(f"ری‌استارت {stale[0]}")
 
         self.card.set_visible(state == "connected")
         if state == "connected":
             ex = st.get("exit") or {}
-            self.loc_lbl.set_text(f"ایران · {ex.get('city') or 'نامشخص'}")
-            self.ping_lbl.set_text(f"{ex.get('latency') or 0:.1f}s")
+            self.loc_lbl.set_text(f"ایران · {city(ex.get('city')) if ex.get('city') else 'شهر نامشخص'}")
+            self.ping_lbl.set_text(latency(ex.get("latency")))
+            self.ping_lbl.set_tooltip_text("زمان پاسخ سرور")
             self.kv["ip"].set_text(ltr(ex.get("exit_ip") or "?"))
             self.kv["isp"].set_text(ex.get("isp") or "—")
             self.kv["server"].set_text(ltr(st.get("current") or ""))
@@ -392,17 +468,36 @@ class Window(Gtk.ApplicationWindow):
             self.stat["time"].set_text(duration(time.time() - st.get("since", time.time())))
 
         servers = st.get("servers") or []
-        self.srv_title.set_text(f"{len(servers)} سرور ایرانیِ سالم")
+        self.srv_title.set_text("لیست سرورها" if offline else f"{len(servers)} سرور ایرانی سالم" if servers
+                                else "هنوز سرور سالمی پیدا نشده")
         age = st.get("pool_age_hours", 1e9)
-        self.srv_age.set_text("هنوز آپدیت نشده" if age > 1e8 else "آپدیت: همین الان" if age < 0.02 else
+        self.srv_age.set_text("" if offline else "هنوز آپدیت نشده" if age > 1e8 else "آپدیت: همین الان" if age < 0.02 else
                               f"آپدیت: {age * 60:.0f} دقیقه پیش" if age < 1 else f"آپدیت: {age:.1f} ساعت پیش")
-        self.upd_btn.set_sensitive(not st.get("updating"))
-        sig = (tuple(s["url"] for s in servers), st.get("current"))
+        self.upd_btn.set_sensitive(not offline and not st.get("updating"))
+        sig = (tuple(s["url"] for s in servers), st.get("current"), state == "connected")
         if sig != self.servers_sig:
             self.servers_sig = sig
-            self.fill_servers(servers, st.get("current"))
+            self.fill_servers(servers, st.get("current"), state == "connected")
 
-    def fill_servers(self, servers, current):
+    def notify_change(self, state):
+        """Tell the user about connection changes they did not see happen (window hidden or in the background)."""
+        prev, self.last_state = self.last_state, state
+        if prev is None or prev == state or self.is_active():
+            return
+        app = self.get_application()
+        if state == "connected" and prev == "connecting":
+            n = Gio.Notification.new("دروازه وصل شد")
+            n.set_body("سایت‌های ایرانی حالا با IP ایران باز می‌شوند.")
+        elif state == "disconnected" and prev == "connected" and not self.user_disconnect:
+            n = Gio.Notification.new("اتصال دروازه قطع شد")
+            n.set_body("برای اتصال دوباره، دروازه را باز کن.")
+            n.set_priority(Gio.NotificationPriority.HIGH)
+        else:
+            return
+        n.set_default_action("app.show")
+        app.send_notification("state", n)
+
+    def fill_servers(self, servers, current, connected=True):
         while (row := self.listbox.get_first_child()) is not None:
             self.listbox.remove(row)
         for s in servers:
@@ -410,24 +505,31 @@ class Window(Gtk.ApplicationWindow):
             row.url = s["url"]
             box = Gtk.Box(spacing=10)
             name = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
-            name.append(label(f"{s.get('city') or 'ایران'}" + (" · در حال استفاده" if s["url"] == current else ""),
+            name.append(label(city(s.get("city")) + (" · در حال استفاده" if s["url"] == current else ""),
                               "v", 0))
             sub = label(ltr(s["url"]) + "  " + (s.get("isp") or ""), "tiny", 0)
             sub.set_ellipsize(Pango.EllipsizeMode.END)
             name.append(sub)
             box.append(name)
-            box.append(label(f"{s.get('latency') or 0:.1f}s", "muted"))
+            box.append(label(latency(s.get("latency")), "muted"))
             row.set_child(box)
             if s["url"] == current:
                 row.add_css_class("current")
-            row.set_tooltip_text("برای استفاده از این سرور کلیک کن")
+            # picking a server only works while connected: say so up front instead of failing silently
+            row.set_activatable(connected)
+            row.set_tooltip_text("برای استفاده از این سرور کلیک کن" if connected
+                                 else "بعد از اتصال می‌توانی سرور را عوض کنی")
             self.listbox.append(row)
 
     # ------------------------------------------------------------ actions
-    def on_power(self, _b):
+    def on_power(self, _b=None):
+        if not self.power.get_sensitive():
+            return
         if self.st.get("state") in ("connected", "connecting"):
+            self.user_disconnect = True
             self.post("/api/disconnect")
         else:
+            self.user_disconnect = False
             self.st["state"] = "connecting"
             self.st["progress"] = (0, 0, "در حال پیدا کردن بهترین سرور…")
             self.render()
@@ -445,12 +547,28 @@ class Window(Gtk.ApplicationWindow):
     def on_row(self, _lb, row):
         if self.st.get("state") == "connected":
             self.post("/api/use", url=row.url)
-        else:
-            self.add_log("اول وصل شو، بعد روی سرور کلیک کن.")
 
-    def on_add(self, _b):
-        self.post("/api/add", url=self.add_entry.get_text().strip())
-        self.add_entry.set_text("")
+    def on_add(self, _w):
+        url = self.add_entry.get_text().strip()
+        if not url:
+            return self.show_add_msg("اول آدرس سرور را بنویس، مثل socks5://1.2.3.4:1080", True)
+        self.add_btn.set_sensitive(False)
+
+        def done(res):
+            self.add_btn.set_sensitive(True)
+            if res.get("ok"):
+                self.add_entry.set_text("")
+                self.show_add_msg("اضافه شد. در به‌روزرسانی بعدی لیست تست می‌شود.", False)
+            else:  # keep what the user typed so they can fix it
+                self.show_add_msg("این آدرس درست نیست. شکل درست: socks5://IP:پورت یا http://IP:پورت", True)
+            return False
+        self.post("/api/add", done=done, url=url)
+
+    def show_add_msg(self, text, error):
+        self.add_msg.set_text(text)
+        for c, on in (("error", error), ("tiny", not error)):
+            (self.add_msg.add_css_class if on else self.add_msg.remove_css_class)(c)
+        self.add_msg.set_visible(True)
 
     def on_restart_browser(self, _b):
         self.post("/api/restart_browser", name=getattr(self, "banner_name", "Chrome"))
@@ -462,12 +580,41 @@ def main():
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
     app = Gtk.Application(application_id=APP_ID)
 
+    def action(name, cb, accels=()):
+        act = Gio.SimpleAction.new(name, None)
+        act.connect("activate", lambda *_: cb())
+        app.add_action(act)
+        if accels:
+            app.set_accels_for_action(f"app.{name}", list(accels))
+
+    def win():
+        return app.get_active_window()
+
+    def about():
+        Gtk.AboutDialog(transient_for=win(), modal=True, program_name="دروازه (Darvazeh)", logo_icon_name=APP_ID,
+                        version=__version__, comments="سایت‌های ایرانی از هر جای دنیا، با IP ایران.",
+                        website="https://github.com/darvazeh/darvazeh", license_type=Gtk.License.MIT_X11).present()
+
+    def open_log():
+        Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(config.DATA_DIR, None), None)
+
+    def setup(a):
+        action("show", lambda: (win() or Window(a)).present())
+        action("toggle", lambda: win() and win().on_power(), ["<Control>Return"])
+        action("update", lambda: win() and win().post("/api/update"), ["F5", "<Control>r"])
+        action("open-log", open_log)
+        action("about", about)
+        # closing the window never disconnects: the service keeps running in the background
+        a.set_accels_for_action("window.close", ["<Control>w", "<Control>q"])
+
+    app.connect("startup", setup)
+
     def activate(a):
         prov = Gtk.CssProvider()
         prov.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
+        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)  # the design is dark-only
         win = a.get_active_window() or Window(a)
         win.present()
 
