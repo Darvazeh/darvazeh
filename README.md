@@ -87,7 +87,7 @@ Browsers get a PAC file once: *use 127.0.0.1:8899, and if it doesn't answer go d
 
 **A site still says "access denied".** Switch to *all traffic* mode, or pick another server. If it still fails, [report the site](https://github.com/darvazeh/darvazeh/issues/new?template=site_not_working.yml).
 
-**Windows / macOS?** Not yet. Contributions are welcome.
+**Windows / macOS / iPhone / Android?** In progress. A shared core in Go ([`core/`](core)) will power every platform; see [apps](apps) for the status of each. Contributions are welcome.
 
 ## Contributing
 

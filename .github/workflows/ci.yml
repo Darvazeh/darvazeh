@@ -7,13 +7,39 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read   # paths-filter lists the PR's changed files
 
 jobs:
-  test:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.filter.outputs.linux }}
+      core: ${{ steps.filter.outputs.core }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            linux:
+              - 'apps/linux/**'
+              - 'scripts/**'
+              - 'assets/**'
+              - '.github/workflows/ci.yml'
+            core:
+              - 'core/**'
+              - '.github/workflows/ci.yml'
+
+  linux:
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: apps/linux
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,4 +51,27 @@ jobs:
       - name: Tests
         run: pytest -q
       - name: Shell scripts
-        run: bash -n scripts/install.sh && bash -n scripts/uninstall.sh
+        working-directory: .
+        run: for f in scripts/*.sh apps/linux/scripts/*.sh; do bash -n "$f"; done
+
+  core:
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Build for every desktop
+        run: |
+          for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
+            GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/darvazehd
+          done
