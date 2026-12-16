@@ -218,7 +218,7 @@ final class AppModel: ObservableObject {
             _ = Service.darvazehd(["firefox", "uninstall"])
             Service.removeAgent()
         }.value
-        try? SMAppService.mainApp.unregister()
+        try? await SMAppService.mainApp.unregister()
         NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, _ in
             Task { @MainActor in NSApp.terminate(nil) }
         }
