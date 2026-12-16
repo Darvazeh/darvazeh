@@ -25,6 +25,21 @@
             <Color x:Key="SystemAccentColorLight2">#5FE0D6</Color>
             <Color x:Key="SystemAccentColorLight3">#9BEDE6</Color>
 
+            <!-- The big state word: one short word, big and bold. -->
+            <Style x:Key="StateWordStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource BrandFont}" />
+                <Setter Property="FontSize" Value="44" />
+                <Setter Property="FontWeight" Value="Black" />
+                <Setter Property="LineHeight" Value="56" />
+            </Style>
+
+            <!-- Mode pills under the switch. -->
+            <Style x:Key="PillToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="Padding" Value="14,5" />
+                <Setter Property="MinHeight" Value="32" />
+            </Style>
+
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="ConnectedTextBrush" Color="#5FE0D6" />
@@ -76,20 +91,6 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
-            <!-- The big state word: one short word, big and bold. -->
-            <Style x:Key="StateWordStyle" TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="{StaticResource BrandFont}" />
-                <Setter Property="FontSize" Value="44" />
-                <Setter Property="FontWeight" Value="Black" />
-                <Setter Property="LineHeight" Value="56" />
-            </Style>
-
-            <!-- Mode pills under the switch. -->
-            <Style x:Key="PillToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
-                <Setter Property="CornerRadius" Value="16" />
-                <Setter Property="Padding" Value="14,5" />
-                <Setter Property="MinHeight" Value="32" />
-            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
