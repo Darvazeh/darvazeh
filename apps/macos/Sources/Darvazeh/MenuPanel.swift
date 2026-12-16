@@ -1,32 +1,63 @@
 import AppKit
 import SwiftUI
 
-/// The panel under the menu bar icon (docs/design.md, "macOS: a menu bar app").
+/// The panel under the menu bar icon (docs/design.md: "macOS: a menu bar app" and "Brand: Firouzeh").
+/// Minimal: a big state word, one line under it, the gate switch, then the details.
 struct MenuPanel: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
+        VStack(spacing: 14) {
+            HStack {
+                Wordmark()
+                Spacer()
+                if model.status?.updating == true {
+                    ProgressView().controlSize(.small)
+                        .help(L("Updating the server list…"))
+                }
+            }
             if !model.pacInstalled && !model.offline {
                 SetupBanner()
             }
-            if model.isBusy, let p = model.status?.progress {
-                ProgressView(value: p.fraction)
-                    .progressViewStyle(.linear)
+            if let browser = model.status?.staleBrowsers.first {
+                StaleBrowserBanner(name: browser)
+            }
+            VStack(spacing: 4) {
+                Text(StateCopy.title(model))
+                    .font(.system(size: model.state == nil ? 22 : 40, weight: .heavy))
+                    .foregroundStyle(titleColor)
+                    .contentTransition(.opacity)
+                Text(StateCopy.line(model))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Toggle(isOn: Binding(get: { model.state == .connected || model.state == .connecting },
+                                 set: { _ in model.toggle() })) {
+                Text(L("Connect"))
+            }
+            .toggleStyle(GateSwitchStyle(connecting: model.isBusy))
+            .disabled(model.offline)
+            .keyboardShortcut(.return, modifiers: .command)
+            .accessibilityLabel(Text(model.state == .disconnected ? L("Connect") : L("Disconnect")))
+            if model.isBusy, let p = model.status?.progress, let f = p.fraction {
+                ProgressView(value: f)
+                    .tint(Brand.goldText(scheme))
                     .accessibilityLabel(Text(L("Connecting…")))
             }
             modePicker
             if model.isConnected {
                 ConnectionDetails()
             }
-            if let browser = model.status?.staleBrowsers.first {
-                StaleBrowserBanner(name: browser)
-            }
             ServerMenu()
             Text(L("Free proxies are not private. Do not use them for banking or passwords."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Divider()
             footer
@@ -35,36 +66,11 @@ struct MenuPanel: View {
         .frame(width: 320)
     }
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(StateCopy.title(model))
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(titleColor)
-                Text(StateCopy.line(model))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Toggle(isOn: Binding(get: { model.state == .connected || model.state == .connecting },
-                                 set: { _ in model.toggle() })) {
-                Text(L("Connect"))
-            }
-            .toggleStyle(.switch)
-            .controlSize(.large)
-            .labelsHidden()
-            .tint(.green)
-            .disabled(model.offline)
-            .keyboardShortcut(.return, modifiers: .command)
-            .accessibilityLabel(Text(model.isConnected ? L("Disconnect") : L("Connect")))
-        }
-    }
-
     private var titleColor: Color {
+        if contrast == .increased { return .primary }
         switch model.state {
-        case .connected: return .green
-        case .connecting: return .orange
+        case .connected: return Brand.connected(scheme)
+        case .connecting: return Brand.goldText(scheme)
         default: return .primary
         }
     }
@@ -76,6 +82,7 @@ struct MenuPanel: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .fixedSize()
         .disabled(model.offline)
         .help(model.status?.mode == "all"
               ? L("Everything goes through Iran. Foreign sites may be slower.")
@@ -130,52 +137,54 @@ struct ConnectionDetails: View {
     var body: some View {
         let s = model.status
         let exit = s?.exit
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label(Format.city(exit?.city), systemImage: "mappin.and.ellipse")
-                    .font(.headline)
-                Spacer()
-                Text(Format.latency(exit?.latency))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(Text(L("Latency")) + Text(" ") + Text(Format.latency(exit?.latency)))
-            }
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
-                GridRow {
-                    Text(L("IP")).foregroundStyle(.secondary)
-                    HStack(spacing: 4) {
-                        Text(Format.ltr(exit?.exitIP ?? "?")).monospaced().textSelection(.enabled)
-                        Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(exit?.exitIP ?? "", forType: .string)
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                        }
-                        .buttonStyle(.borderless)
-                        .help(L("Copy IP"))
-                        .accessibilityLabel(Text(L("Copy IP")))
-                    }
-                }
-                GridRow {
-                    Text(L("Operator")).foregroundStyle(.secondary)
-                    Text(exit?.isp?.isEmpty == false ? exit!.isp! : "—").lineLimit(1)
-                }
-            }
-            .font(.callout)
+        VStack(spacing: 8) {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                HStack(spacing: 14) {
-                    Label(Format.bytes(s?.bytesDown ?? 0), systemImage: "arrow.down")
-                    Label(Format.bytes(s?.bytesUp ?? 0), systemImage: "arrow.up")
-                    Spacer()
-                    Label(Format.duration(since: s?.since ?? 0, now: ctx.date), systemImage: "clock")
+                HStack(spacing: 8) {
+                    Tile(value: Format.latency(exit?.latency), label: L("Ping"))
+                    Tile(value: Format.bytes(s?.bytesDown ?? 0), label: L("Download"))
+                    Tile(value: Format.duration(since: s?.since ?? 0, now: ctx.date), label: L("Time"))
                 }
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
             }
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Format.city(exit?.city) + (exit?.isp?.isEmpty == false ? " · " + exit!.isp! : ""))
+                        .lineLimit(1)
+                    Text(String(format: L("Exit: %@"), Format.ltr(exit?.exitIP ?? "?")))
+                        .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(exit?.exitIP ?? "", forType: .string)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .buttonStyle(.borderless)
+                .help(L("Copy IP"))
+                .accessibilityLabel(Text(L("Copy IP")))
+            }
+            .padding(10)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         }
-        .padding(10)
+    }
+}
+
+/// A small figure with its label, like the Linux app's tiles.
+struct Tile: View {
+    var value: String
+    var label: String
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value).font(.callout.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Brand.goldText(scheme).opacity(0.22), lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -231,13 +240,14 @@ struct ServerMenu: View {
 
 struct SetupBanner: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var scheme
     @State private var working = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(L("Browsers are not set up yet"), systemImage: "exclamationmark.triangle.fill")
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Brand.goldText(scheme))
             Text(L("Darvazeh needs to set your Mac's proxy setting once. macOS will ask for your password."))
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
@@ -251,7 +261,7 @@ struct SetupBanner: View {
             .disabled(working)
         }
         .padding(10)
-        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .background(Brand.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -270,6 +280,6 @@ struct StaleBrowserBanner: View {
                 .controlSize(.small)
         }
         .padding(10)
-        .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+        .background(Brand.firouzeh.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
     }
 }

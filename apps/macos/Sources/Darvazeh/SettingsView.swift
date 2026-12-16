@@ -205,10 +205,8 @@ struct AboutTab: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 96, height: 96)
-                .accessibilityHidden(true)
-            Text(L("Darvazeh")).font(.title.weight(.semibold))
+            GateLogo(on: true).frame(width: 80, height: 80)
+            Text(L("Darvazeh")).font(Brand.wordmarkFont(size: 34))
             Text(String(format: L("Version %@"), Format.ltr(version))).foregroundStyle(.secondary)
             Text(L("Iranian sites from anywhere in the world."))
             HStack(spacing: 16) {
@@ -234,8 +232,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
-                    .accessibilityHidden(true)
+                GateLogo(on: true).frame(width: 56, height: 56)
                 VStack(alignment: .leading) {
                     Text(L("Welcome to Darvazeh")).font(.title2.weight(.semibold))
                     Text(L("Iranian sites from anywhere in the world.")).foregroundStyle(.secondary)

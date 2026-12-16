@@ -28,6 +28,10 @@ struct DarvazehApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        Brand.registerFonts()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !AppModel.shared.didOnboard {
             Welcome.show()
@@ -94,68 +98,50 @@ extension View {
         _ = value
         let fa = Language.isPersian
         return self
+            .tint(Brand.firouzeh)
             .environment(\.locale, Locale(identifier: fa ? "fa_IR" : "en_US"))
             .environment(\.layoutDirection, fa ? .rightToLeft : .leftToRight)
     }
 }
 
-/// The menu bar icon: a template SF Symbol that macOS tints, plus optional speed.
+/// The menu bar icon: the gate as a template image that macOS tints, plus optional speed.
 struct MenuBarLabel: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 4) {
-            icon
+            Image(nsImage: Gate.menuBarImage(model.state))
             if model.showSpeed, model.isConnected {
                 Text(Format.speed(model.downSpeed))
                     .monospacedDigit()
             }
         }
-        .accessibilityLabel(Text(StateCopy.title(model)))
-    }
-
-    @ViewBuilder private var icon: some View {
-        let image = Image(systemName: StateCopy.symbol(model))
-        if #available(macOS 14.0, *), model.isBusy, !reduceMotion {
-            image.symbolEffect(.pulse, options: .repeating)
-        } else {
-            image
-        }
+        .accessibilityLabel(Text(L("Darvazeh") + ": " + StateCopy.title(model)))
     }
 }
 
-/// Words and symbols for each state (docs/design.md, "States and copy").
+/// Words for each state (docs/design.md, "States and copy").
 enum StateCopy {
+    /// The big state word.
     @MainActor static func title(_ m: AppModel) -> String {
         switch m.state {
         case nil: return L("Service not available")
-        case .disconnected: return L("Not connected")
+        case .disconnected: return L("Off")
         case .connecting: return L("Connecting…")
-        case .connected: return L("Connected · Iranian IP")
+        case .connected: return L("On")
         }
     }
 
     @MainActor static func line(_ m: AppModel) -> String {
         switch m.state {
         case nil: return L("Restarting the background service…")
-        case .disconnected: return L("Press the button to connect.")
+        case .disconnected: return L("One tap to Iran")
         case .connecting:
             let msg = m.status?.progress?.message ?? ""
             return msg.isEmpty ? L("Finding the best server…") : Format.progress(msg)
         case .connected:
-            return m.status?.mode == "all"
-                ? L("All traffic goes through Iran.")
-                : L("Iranian sites open through Iran, the rest directly.")
-        }
-    }
-
-    @MainActor static func symbol(_ m: AppModel) -> String {
-        switch m.state {
-        case nil: return "shield.slash"
-        case .disconnected: return "shield"
-        case .connecting: return "shield.lefthalf.filled"
-        case .connected: return "checkmark.shield.fill"
+            guard let city = m.status?.exit?.city, !city.isEmpty else { return L("Iranian IP") }
+            return String(format: L("Iranian IP, from %@"), Format.city(city))
         }
     }
 }

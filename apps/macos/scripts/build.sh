@@ -37,7 +37,7 @@ cp "$BIN/Darvazeh" "$APP/Contents/MacOS/Darvazeh"
 
 echo "==> Resources"
 sed "s/@VERSION@/$VERSION/g" "$HERE/Resources/Info.plist" > "$APP/Contents/Info.plist"
-cp -R "$HERE/Resources/fa.lproj" "$HERE/Resources/en.lproj" "$APP/Contents/Resources/"
+cp -R "$HERE/Resources/fa.lproj" "$HERE/Resources/en.lproj" "$HERE/Resources/Fonts" "$APP/Contents/Resources/"
 ICONSET="$TMP/AppIcon.iconset"
 mkdir -p "$ICONSET"
 for size in 16 32 128 256 512; do
