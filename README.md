@@ -17,18 +17,21 @@
 <p align="center">
   <a href="https://github.com/darvazeh/darvazeh/actions/workflows/ci.yml"><img src="https://github.com/darvazeh/darvazeh/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Steam%20Deck-blue" alt="Linux and Steam Deck">
-  <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/root-not%20needed-success" alt="No root needed">
+  <a href="https://github.com/darvazeh/darvazeh/releases/latest"><img src="https://img.shields.io/github/v/release/darvazeh/darvazeh?label=download" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Steam%20Deck-1a9e9a" alt="Windows, macOS, Linux and Steam Deck">
+  <img src="https://img.shields.io/badge/admin-not%20needed-success" alt="No admin rights needed">
 </p>
 
 ---
 
 *Darvazeh* (دروازه) means **gate** in Persian. Many Iranian websites block visitors whose IP address is outside Iran. Darvazeh gives your browser an **Iranian IP address** for those sites, so Iranians abroad (and anyone else) can reach them. Everything else keeps using your normal, fast connection.
 
-<p align="center">
-  <img src="assets/screenshot.png" alt="Darvazeh window: connected, Tehran" width="360">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/images/windows-flyout.png" alt="Darvazeh on Windows: tray flyout with the gate switch" width="300"><br><sub>Windows: tray flyout</sub></td>
+    <td align="center"><img src="docs/images/linux-ui-firouzeh.png" alt="Darvazeh on Linux: big state word and the gate switch" width="300"><br><sub>Linux and Steam Deck</sub></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -37,13 +40,35 @@
 - **Finds working Iranian servers by itself.** It downloads public proxy lists, keeps only Iranian IPs, and checks that each server really opens an Iranian site and really exits from Iran. It refreshes every 6 hours, health-checks every minute, and switches automatically when a server dies.
 - **Never breaks your internet.** If Darvazeh is stopped, browsers silently fall back to a direct connection.
 - **Bring your own server.** Add your own Iranian VPS (or an SSH tunnel) for a private, stable connection. [How to](docs/own-server.md)
-- **No root, no dependencies.** Python standard library + GTK 4, installed in your home folder. One command to remove everything.
-- Chrome, Firefox (including Flatpak) and KDE apps. Made on and for the **Steam Deck**.
-- Persian interface, command line included.
+- **Native on every desktop.** A tray app on Windows (WinUI 3), a menu bar app on macOS (SwiftUI) and a GTK app on Linux and the Steam Deck, all on the same background service.
+- **No admin rights on Windows and Linux.** Everything installs for your user only; one click or one command removes everything and restores your proxy settings. macOS asks for the administrator password once, to set the proxy.
+- Chrome, Edge, Safari, Firefox (including Flatpak) and KDE apps.
+- Persian interface, right to left, command line included.
 
 ## Install
 
-Requirements: Linux with Python 3.10+, `curl` and GTK 4 for Python (preinstalled on SteamOS, Fedora and most KDE/GNOME desktops).
+Downloads are on the [latest release](https://github.com/darvazeh/darvazeh/releases/latest) page.
+
+### Windows 10 and 11
+
+1. Download `Darvazeh-<version>-windows-x64-setup.exe` (or `arm64` for Windows on ARM).
+2. Run it. It installs for your user only, so no administrator password is needed.
+3. Darvazeh starts in the notification area next to the clock. Click the gate icon and flip the switch.
+
+The installer is not code-signed yet, so SmartScreen may say "Windows protected your PC": choose
+**More info → Run anyway**. Uninstall from *Settings → Apps*; it restores your proxy settings.
+A portable `.zip` is on the release page too.
+
+### macOS 13 or later
+
+1. Download `Darvazeh-<version>.dmg` (works on Apple silicon and Intel) and drag Darvazeh to Applications.
+2. The app is not notarized yet: the first time, right-click it and choose **Open**, or allow it in
+   *System Settings → Privacy & Security → Open Anyway*.
+3. Darvazeh lives in the menu bar. The first run explains why macOS asks for the administrator password once.
+
+### Linux and Steam Deck
+
+Requirements: Python 3.10+, `curl` and GTK 4 for Python (preinstalled on SteamOS, Fedora and most KDE/GNOME desktops).
 
 ```bash
 git clone https://github.com/darvazeh/darvazeh.git
@@ -63,13 +88,13 @@ Uninstall (also restores your previous browser proxy settings):
 
 | | |
 |---|---|
-| Connect / disconnect | the big round button, or `darvazeh connect` / `darvazeh disconnect` |
-| Choose a server | *Servers → show* and click one |
-| Add your own server | *Servers → add* (`socks5://…` or `http://…`) |
-| Start connected after boot | the *auto-connect* switch |
-| Status / logs | `darvazeh status`, `~/.local/share/darvazeh/darvazeh.log` |
+| Connect / disconnect | the gate switch (also in the tray or menu bar menu), or `darvazeh connect` / `darvazeh disconnect` on Linux |
+| Choose a server | the server list, or *Settings → Servers* |
+| Add your own server | *Settings → Servers → add* (`socks5://…` or `http://…`) |
+| Start connected after boot | *Settings → Connect automatically* |
+| Logs | *Settings → Advanced*; on Linux also `darvazeh status` and `~/.local/share/darvazeh/darvazeh.log` |
 
-Closing the window does **not** disconnect. The relay keeps running in the background until you press the button again.
+Closing the window does **not** disconnect. The service keeps running in the background until you flip the switch again.
 
 ## ⚠️ Safety
 
@@ -77,7 +102,7 @@ By default Darvazeh uses **free public proxies**. Their operators can see which 
 
 ## How it works
 
-Browsers get a PAC file once: *use 127.0.0.1:8899, and if it doesn't answer go direct*. An always-on relay (a `systemd --user` service) decides per site whether to use an Iranian server. Connect only flips a switch and resets open connections, so open browsers react instantly. Details and the reasoning: [docs/how-it-works.md](docs/how-it-works.md).
+Browsers get a PAC file once: *use 127.0.0.1:8899, and if it doesn't answer go direct*. An always-on relay (a `systemd --user` service on Linux, a per-user background process on Windows, a LaunchAgent on macOS) decides per site whether to use an Iranian server. Connect only flips a switch and resets open connections, so open browsers react instantly. Details and the reasoning: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## FAQ
 
@@ -87,7 +112,7 @@ Browsers get a PAC file once: *use 127.0.0.1:8899, and if it doesn't answer go d
 
 **A site still says "access denied".** Switch to *all traffic* mode, or pick another server. If it still fails, [report the site](https://github.com/darvazeh/darvazeh/issues/new?template=site_not_working.yml).
 
-**Windows / macOS / iPhone / Android?** In progress. A shared core in Go ([`core/`](core)) will power every platform; see [apps](apps) for the status of each. Contributions are welcome.
+**Windows / macOS / iPhone / Android?** Windows and macOS are here (see [Install](#install)). iPhone and Android are in progress on the same Go core ([`core/`](core)); see [apps](apps) for the status of each. Contributions are welcome.
 
 ## Contributing
 
@@ -102,6 +127,6 @@ If Darvazeh helped you, **give it a ⭐**. It helps other Iranians abroad find i
 <!--
 Keywords: Iranian IP, Iran IP address, Iran VPN, Iran proxy, access Iranian websites from abroad,
 open .ir sites outside Iran, geo-restricted Iranian websites, 403 access denied geographic restriction,
-Iranians abroad, Iranian diaspora, Steam Deck VPN, Linux Iran proxy, ArvanCloud geo block,
+Iranians abroad, Iranian diaspora, Steam Deck VPN, Linux Iran proxy, Windows Iran IP, Mac Iran IP, ArvanCloud geo block,
 آی‌پی ایران، وی‌پی‌ان ایران، فیلترشکن معکوس، دسترسی به سایت‌های ایرانی از خارج، عدم دسترسی از محدوده جغرافیایی
 -->

@@ -128,6 +128,9 @@ macOS users expect a small utility like this to live in the menu bar, not the Do
 
 ## Windows: a tray app
 
+![Windows flyout in the Firouzeh brand](images/windows-flyout.png)
+
+
 - **Shape.** WinUI 3 (Windows App SDK) app that lives in the notification area. Left click opens a
   small flyout above the tray icon; right click opens a context menu: Connect / Disconnect, mode,
   Open Darvazeh, Settings, Quit. Closing any window keeps the tray icon.
