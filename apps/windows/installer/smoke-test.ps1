@@ -19,7 +19,8 @@ $before = Get-Value $key 'AutoConfigURL'
 Write-Host "AutoConfigURL before: '$before'"
 
 $setup = "dist\Darvazeh-$Version-windows-x64-setup.exe"
-Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+# Not -Wait: in PowerShell 7 it also waits for Darvazeh, which the installer starts.
+(Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru).WaitForExit()
 $app = Join-Path $env:LOCALAPPDATA 'Programs\Darvazeh'
 if (-not (Test-Path "$app\Darvazeh.exe")) { throw 'not installed' }
 
@@ -64,7 +65,9 @@ Save-Screen 'screenshot-settings'
 if (-not (Get-Process Darvazeh -ErrorAction SilentlyContinue)) { throw 'app exited after opening Settings' }
 Get-Content (Join-Path $env:LOCALAPPDATA 'Darvazeh\app.log') -ErrorAction SilentlyContinue
 
-Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+(Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru).WaitForExit()
+# The uninstaller copies itself to %TEMP% and returns at once; wait for the files to go.
+for ($i = 0; $i -lt 30 -and (Test-Path "$app\Darvazeh.exe"); $i++) { Start-Sleep 1 }
 Start-Sleep 3
 $after = Get-Value $key 'AutoConfigURL'
 if ($after -ne $before) { throw "AutoConfigURL not restored: '$after'" }

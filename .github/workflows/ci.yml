@@ -108,6 +108,7 @@ jobs:
       - name: Installers
         run: ./installer/build.ps1 -Version $env:VERSION
       - name: Install, run, uninstall (x64)
+        timeout-minutes: 10
         run: ./installer/smoke-test.ps1 -Version $env:VERSION
       - uses: actions/upload-artifact@v7
         if: always()
