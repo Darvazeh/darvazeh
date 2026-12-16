@@ -7,24 +7,89 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
-            <!-- State colours from docs/design.md; everything else uses system theme brushes. -->
+
+            <!--
+              Firouzeh brand (docs/design.md). Windows keeps its own materials (Mica, Acrylic) and theme brushes;
+              the brand is the accent, the gate switch and the state word. In high contrast the system colours win.
+            -->
+            <FontFamily x:Key="BrandFont">ms-appx:///Assets/Fonts/Vazirmatn.ttf#Vazirmatn</FontFamily>
+            <FontFamily x:Key="WordmarkFont">ms-appx:///Assets/Fonts/Lalezar-Regular.ttf#Lalezar</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Vazirmatn.ttf#Vazirmatn</FontFamily>
+
+            <!-- Firouzeh as the accent colour, so every standard control picks it up. -->
+            <Color x:Key="SystemAccentColor">#1A9E9A</Color>
+            <Color x:Key="SystemAccentColorDark1">#168A86</Color>
+            <Color x:Key="SystemAccentColorDark2">#0B6E6A</Color>
+            <Color x:Key="SystemAccentColorDark3">#08524F</Color>
+            <Color x:Key="SystemAccentColorLight1">#3DB8B3</Color>
+            <Color x:Key="SystemAccentColorLight2">#5FE0D6</Color>
+            <Color x:Key="SystemAccentColorLight3">#9BEDE6</Color>
+
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#0B7A4B" />
-                    <SolidColorBrush x:Key="BusyTextBrush" Color="#8A5A00" />
-                </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#3EE69A" />
-                    <SolidColorBrush x:Key="BusyTextBrush" Color="#FFC95E" />
+                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#5FE0D6" />
+                    <SolidColorBrush x:Key="BusyTextBrush" Color="#E9C46A" />
+                    <SolidColorBrush x:Key="BrandBorderBrush" Color="#38E9C46A" />
+                    <SolidColorBrush x:Key="TrackOffBrush" Color="#1FF4EFE2" />
+                    <SolidColorBrush x:Key="TrackOffHoverBrush" Color="#2EF4EFE2" />
+                    <SolidColorBrush x:Key="TrackOnBrush" Color="#1A9E9A" />
+                    <SolidColorBrush x:Key="KnobOffBrush" Color="#14315F" />
+                    <SolidColorBrush x:Key="KnobOnBrush" Color="#F4EFE2" />
+                    <SolidColorBrush x:Key="GateOffArchBrush" Color="#6F8FB0" />
+                    <SolidColorBrush x:Key="GateOffDoorBrush" Color="#0E2A3A" />
+                    <SolidColorBrush x:Key="GateOnArchBrush" Color="#1A9E9A" />
+                    <SolidColorBrush x:Key="GateOnDoorBrush" Color="#E9C46A" />
+                    <Color x:Key="GlowOnColor">#1A9E9A</Color>
+                    <Color x:Key="GlowBusyColor">#E9C46A</Color>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#0B6E6A" />
+                    <SolidColorBrush x:Key="BusyTextBrush" Color="#8A6418" />
+                    <SolidColorBrush x:Key="BrandBorderBrush" Color="#388A6418" />
+                    <SolidColorBrush x:Key="TrackOffBrush" Color="#1A10293A" />
+                    <SolidColorBrush x:Key="TrackOffHoverBrush" Color="#2610293A" />
+                    <SolidColorBrush x:Key="TrackOnBrush" Color="#1A9E9A" />
+                    <SolidColorBrush x:Key="KnobOffBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="KnobOnBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="GateOffArchBrush" Color="#8DA1AA" />
+                    <SolidColorBrush x:Key="GateOffDoorBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="GateOnArchBrush" Color="#1A9E9A" />
+                    <SolidColorBrush x:Key="GateOnDoorBrush" Color="#E9C46A" />
+                    <Color x:Key="GlowOnColor">#1A9E9A</Color>
+                    <Color x:Key="GlowBusyColor">#C99A2E</Color>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="ConnectedTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <SolidColorBrush x:Key="BusyTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BrandBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="TrackOffBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="TrackOffHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="TrackOnBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="KnobOffBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="KnobOnBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="GateOffArchBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="GateOffDoorBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="GateOnArchBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="GateOnDoorBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <Color x:Key="GlowOnColor">Transparent</Color>
+                    <Color x:Key="GlowBusyColor">Transparent</Color>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-            <SolidColorBrush x:Key="ConnectedFillBrush" Color="#2FD38A" />
-            <SolidColorBrush x:Key="ConnectedInkBrush" Color="#062A19" />
-            <SolidColorBrush x:Key="BusyFillBrush" Color="#F2B544" />
+
+            <!-- The big state word: one short word, big and bold. -->
+            <Style x:Key="StateWordStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource BrandFont}" />
+                <Setter Property="FontSize" Value="44" />
+                <Setter Property="FontWeight" Value="Black" />
+                <Setter Property="LineHeight" Value="56" />
+            </Style>
+
+            <!-- Mode pills under the switch. -->
+            <Style x:Key="PillToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="Padding" Value="14,5" />
+                <Setter Property="MinHeight" Value="32" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

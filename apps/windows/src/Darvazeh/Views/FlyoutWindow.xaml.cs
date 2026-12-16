@@ -1,15 +1,21 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Darvazeh.Logic;
 using Darvazeh.Services;
 using Microsoft.UI;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Graphics;
@@ -28,6 +34,14 @@ public sealed partial class FlyoutWindow : Window
     private string _serversSig = "";
     private string[] _serverUrls = [];
     private DateTime _hiddenAt;
+
+    // The gate switch: knob travel and the glow behind the track.
+    private const double KnobTravel = 184 - 64 - 12;
+    private readonly Windows.UI.ViewManagement.UISettings _ui = new();
+    private DropShadow? _glow;
+    private Compositor? _compositor;
+    private UiState? _switchState;
+    private bool _hover;
 
     public FlyoutWindow(App app)
     {
@@ -56,8 +70,10 @@ public sealed partial class FlyoutWindow : Window
         AddKey(VirtualKey.F5, VirtualKeyModifiers.None, () => _ = _app.UpdateListAsync());
         AddKey(VirtualKey.S, VirtualKeyModifiers.Control, () => _app.ShowSettings());
 
+        SetUpGlow();
         Update(app.View);
         app.ViewChanged += Update;
+        Root.ActualThemeChanged += (_, _) => { _switchState = null; Update(_app.View); };
     }
 
     public bool IsShown => AppWindow.IsVisible;
@@ -100,7 +116,7 @@ public sealed partial class FlyoutWindow : Window
         AppWindow.Show(true);
         Activate();
         Native.SetForegroundWindow(_hwnd);
-        PowerButton.Focus(FocusState.Programmatic);
+        GateSwitch.Focus(FocusState.Programmatic);
     }
 
     public void HideFlyout()
@@ -138,27 +154,7 @@ public sealed partial class FlyoutWindow : Window
         };
         if (StateTitle.Foreground is null) StateTitle.ClearValue(TextBlock.ForegroundProperty);
 
-        PowerButton.IsEnabled = v.CanControl;
-        AutomationProperties.SetName(PowerButton, v.PowerLabel);
-        ToolTipService.SetToolTip(PowerButton, v.PowerLabel);
-        switch (v.State)
-        {
-            case UiState.Connected:
-                PowerButton.Background = Brush("ConnectedFillBrush");
-                PowerButton.Foreground = Brush("ConnectedInkBrush");
-                PowerButton.BorderBrush = Brush("ConnectedFillBrush");
-                break;
-            case UiState.Connecting:
-                PowerButton.ClearValue(Control.BackgroundProperty);
-                PowerButton.Foreground = Brush("BusyTextBrush");
-                PowerButton.BorderBrush = Brush("BusyFillBrush");
-                break;
-            default:
-                PowerButton.ClearValue(Control.BackgroundProperty);
-                PowerButton.ClearValue(Control.ForegroundProperty);
-                PowerButton.ClearValue(Control.BorderBrushProperty);
-                break;
-        }
+        RenderSwitch(v);
 
         Progress.Visibility = v.ShowProgress ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = v.ProgressPercent is null;
@@ -178,8 +174,9 @@ public sealed partial class FlyoutWindow : Window
             StaleBar.IsOpen = false;
         }
 
-        ModeButtons.SelectedIndex = v.ModeAll ? 1 : 0;
-        ModeButtons.IsEnabled = v.CanControl;
+        ModeIranButton.IsChecked = !v.ModeAll;
+        ModeAllButton.IsChecked = v.ModeAll;
+        ModeIranButton.IsEnabled = ModeAllButton.IsEnabled = v.CanControl;
 
         ConnectionCard.Visibility = v.State == UiState.Connected ? Visibility.Visible : Visibility.Collapsed;
         if (v.State == UiState.Connected)
@@ -207,6 +204,91 @@ public sealed partial class FlyoutWindow : Window
         if (AppWindow.IsVisible) Resize();
     }
 
+    // ---------------------------------------------------------- gate switch
+
+    private void SetUpGlow()
+    {
+        // A soft glow in the shape of the track, drawn by the compositor behind it.
+        var visual = ElementCompositionPreview.GetElementVisual(GlowHost);
+        _compositor = visual.Compositor;
+        _glow = _compositor.CreateDropShadow();
+        _glow.BlurRadius = 36;
+        _glow.Offset = Vector3.Zero;
+        _glow.Opacity = 0;
+        _glow.Mask = Track.GetAlphaMask();
+        var sprite = _compositor.CreateSpriteVisual();
+        sprite.Size = new Vector2(184, 76);
+        sprite.Shadow = _glow;
+        ElementCompositionPreview.SetElementChildVisual(GlowHost, sprite);
+    }
+
+    private void RenderSwitch(View v)
+    {
+        GateSwitch.IsEnabled = v.CanControl;
+        GateSwitch.Opacity = v.State == UiState.Offline ? 0.45 : 1;
+        AutomationProperties.SetName(GateSwitch, v.PowerLabel);
+        ToolTipService.SetToolTip(GateSwitch, v.PowerLabel + " (Ctrl+Enter)");
+        GateSwitch.IsChecked = v.State is UiState.Connected or UiState.Connecting;
+
+        StateTitle.Foreground = v.State switch
+        {
+            UiState.Connected => Brush("ConnectedTextBrush"),
+            UiState.Connecting => Brush("BusyTextBrush"),
+            _ => null,
+        };
+        if (StateTitle.Foreground is null) StateTitle.ClearValue(TextBlock.ForegroundProperty);
+
+        if (_switchState == v.State) return;
+        var animate = _switchState is not null && _ui.AnimationsEnabled;
+        _switchState = v.State;
+
+        var on = v.State == UiState.Connected;
+        var busy = v.State == UiState.Connecting;
+        Track.Fill = on ? Brush("TrackOnBrush") : Brush(_hover ? "TrackOffHoverBrush" : "TrackOffBrush");
+        KnobFill.Fill = Brush(on ? "KnobOnBrush" : "KnobOffBrush");
+        GateArch.Fill = Brush(on ? "GateOnArchBrush" : busy ? "BusyTextBrush" : "GateOffArchBrush");
+        GateDoor.Fill = Brush(on || busy ? "GateOnDoorBrush" : "GateOffDoorBrush");
+
+        // The knob slides to the end when on or connecting.
+        var to = on || busy ? KnobTravel : 0;
+        if (animate)
+        {
+            var anim = new DoubleAnimation
+            {
+                To = to,
+                Duration = new Duration(TimeSpan.FromMilliseconds(240)),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            };
+            Storyboard.SetTarget(anim, KnobShift);
+            Storyboard.SetTargetProperty(anim, "X");
+            var sb = new Storyboard();
+            sb.Children.Add(anim);
+            sb.Begin();
+        }
+        else
+        {
+            KnobShift.X = to;
+        }
+
+        if (_glow is null || _compositor is null) return;
+        _glow.StopAnimation("Opacity");
+        _glow.Color = (Windows.UI.Color)Application.Current.Resources[busy ? "GlowBusyColor" : "GlowOnColor"];
+        if (busy && _ui.AnimationsEnabled)
+        {
+            var pulse = _compositor.CreateScalarKeyFrameAnimation();
+            pulse.InsertKeyFrame(0f, 0.15f);
+            pulse.InsertKeyFrame(0.5f, 0.85f);
+            pulse.InsertKeyFrame(1f, 0.15f);
+            pulse.Duration = TimeSpan.FromMilliseconds(1400);
+            pulse.IterationBehavior = AnimationIterationBehavior.Forever;
+            _glow.StartAnimation("Opacity", pulse);
+        }
+        else
+        {
+            _glow.Opacity = on ? 0.6f : busy ? 0.5f : 0f;
+        }
+    }
+
     private void Resize()
     {
         var scale = Native.Scale(_hwnd);
@@ -226,16 +308,29 @@ public sealed partial class FlyoutWindow : Window
 
     // -------------------------------------------------------------- actions
 
-    private void OnPower(object sender, RoutedEventArgs e) => _ = _app.ToggleConnectionAsync();
+    private void OnPower(object sender, RoutedEventArgs e)
+    {
+        // The service decides the state; the switch follows the next status, not the click.
+        GateSwitch.IsChecked = _switchState is UiState.Connected or UiState.Connecting;
+        _ = _app.ToggleConnectionAsync();
+    }
+
+    private void OnSwitchPointer(object sender, PointerRoutedEventArgs e)
+    {
+        _hover = e.RoutedEvent == UIElement.PointerEnteredEvent;
+        if (_switchState is not (UiState.Connected or UiState.Connecting))
+            Track.Fill = Brush(_hover ? "TrackOffHoverBrush" : "TrackOffBrush");
+    }
     private void OnSettings(object sender, RoutedEventArgs e) => _app.ShowSettings();
     private void OnRetry(object sender, RoutedEventArgs e) => _app.ServiceRetry();
     private void OnTipClosed(InfoBar sender, InfoBarClosedEventArgs args) => _app.DismissTrayTip();
 
-    private void OnMode(object sender, SelectionChangedEventArgs e)
+    private void OnMode(object sender, RoutedEventArgs e)
     {
-        if (_syncing || ModeButtons.SelectedIndex < 0) return;
-        var all = ModeButtons.SelectedIndex == 1;
-        if (all != _app.View.ModeAll) _ = _app.SetModeAsync(all);
+        var all = sender == ModeAllButton;
+        ModeIranButton.IsChecked = !all; // pills behave like radio buttons
+        ModeAllButton.IsChecked = all;
+        if (!_syncing && all != _app.View.ModeAll) _ = _app.SetModeAsync(all);
     }
 
     private void OnServer(object sender, SelectionChangedEventArgs e)

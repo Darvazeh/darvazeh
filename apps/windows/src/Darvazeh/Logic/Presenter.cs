@@ -60,7 +60,7 @@ public static class Presenter
                 Title = "سرویس در دسترس نیست",
                 Line = "در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه…",
                 Tooltip = "دروازه: سرویس در دسترس نیست",
-                PowerLabel = "اتصال", ShowProgress = true,
+                PowerLabel = "روشن کردن دروازه", ShowProgress = true,
                 ServersTitle = "سرورها", PoolAge = "",
             };
         }
@@ -110,10 +110,10 @@ public static class Presenter
                 return v with
                 {
                     Glyph = TrayGlyph.On,
-                    Title = "متصل · IP ایران",
-                    Line = v.ModeAll ? ModeAllLine : ModeIranLine,
+                    Title = "وصل",
+                    Line = "با IP ایران، از " + city,
                     Tooltip = "دروازه: متصل · " + city,
-                    PowerLabel = "قطع اتصال",
+                    PowerLabel = "خاموش کردن دروازه",
                     Location = "ایران · " + city,
                     ExitIp = st.Exit?.ExitIp ?? "",
                     Isp = string.IsNullOrEmpty(st.Exit?.Isp) ? "—" : st.Exit!.Isp!,
@@ -137,10 +137,10 @@ public static class Presenter
                 return v with
                 {
                     Glyph = TrayGlyph.Off,
-                    Title = "وصل نیستید",
-                    Line = st.Updating ? ProgressLine("در حال به‌روزرسانی لیست…") : "برای اتصال، دکمه را بزن.",
-                    Tooltip = "دروازه: وصل نیستید",
-                    PowerLabel = "اتصال",
+                    Title = "خاموش",
+                    Line = st.Updating ? ProgressLine("در حال به‌روزرسانی لیست…") : "یک لمس تا ایران",
+                    Tooltip = "دروازه: خاموش",
+                    PowerLabel = "روشن کردن دروازه",
                 };
         }
     }

@@ -73,7 +73,7 @@ public sealed class TrayController : IDisposable
     private void Update(View v)
     {
         _syncing = true;
-        _state.Text = v.Title;
+        _state.Text = v.Tooltip;
         _power.Text = v.PowerLabel;
         _power.IsEnabled = v.CanControl;
         _modeIran.IsChecked = !v.ModeAll;

@@ -38,8 +38,8 @@ public class PresenterTests
         var v = Presenter.Make(Parse(Connected), now);
         Assert.Equal(UiState.Connected, v.State);
         Assert.Equal(TrayGlyph.On, v.Glyph);
-        Assert.Equal("متصل · IP ایران", v.Title);
-        Assert.Equal(Presenter.ModeAllLine, v.Line);
+        Assert.Equal("وصل", v.Title);
+        Assert.Equal("با IP ایران، از تهران", v.Line);
         Assert.Equal("دروازه: متصل · تهران", v.Tooltip);
         Assert.Equal("ایران · تهران", v.Location);
         Assert.Equal("410 ms", v.Ping);
@@ -72,7 +72,11 @@ public class PresenterTests
     public void PendingConnectLooksLikeConnecting()
     {
         var st = Parse("""{"state":"disconnected","mode":"iran"}""");
-        Assert.Equal(UiState.Disconnected, Presenter.Make(st, DateTimeOffset.UnixEpoch).State);
+        var off = Presenter.Make(st, DateTimeOffset.UnixEpoch);
+        Assert.Equal(UiState.Disconnected, off.State);
+        Assert.Equal("خاموش", off.Title);
+        Assert.Equal("یک لمس تا ایران", off.Line);
+        Assert.Equal("روشن کردن دروازه", off.PowerLabel);
         var v = Presenter.Make(st, DateTimeOffset.UnixEpoch, pendingConnect: true);
         Assert.Equal(UiState.Connecting, v.State);
         Assert.Null(v.ProgressPercent);
