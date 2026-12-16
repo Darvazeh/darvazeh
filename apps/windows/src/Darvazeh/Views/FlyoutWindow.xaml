@@ -54,7 +54,7 @@
             <Grid x:Name="GlowHost" Width="184" Height="76" />
             <ToggleButton x:Name="GateSwitch" Width="184" Height="76" CornerRadius="38" Padding="0"
                           UseSystemFocusVisuals="True" FocusVisualMargin="-3" Click="OnPower"
-                          PointerEntered="OnSwitchPointer" PointerExited="OnSwitchPointer"
+                          PointerEntered="OnSwitchEnter" PointerExited="OnSwitchExit"
                           AutomationProperties.Name="روشن کردن دروازه">
                 <ToggleButton.Template>
                     <ControlTemplate TargetType="ToggleButton">

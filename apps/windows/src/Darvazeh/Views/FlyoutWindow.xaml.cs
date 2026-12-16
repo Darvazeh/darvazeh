@@ -315,9 +315,12 @@ public sealed partial class FlyoutWindow : Window
         _ = _app.ToggleConnectionAsync();
     }
 
-    private void OnSwitchPointer(object sender, PointerRoutedEventArgs e)
+    private void OnSwitchEnter(object sender, PointerRoutedEventArgs e) => SetHover(true);
+    private void OnSwitchExit(object sender, PointerRoutedEventArgs e) => SetHover(false);
+
+    private void SetHover(bool hover)
     {
-        _hover = e.RoutedEvent == UIElement.PointerEnteredEvent;
+        _hover = hover;
         if (_switchState is not (UiState.Connected or UiState.Connecting))
             Track.Fill = Brush(_hover ? "TrackOffHoverBrush" : "TrackOffBrush");
     }
