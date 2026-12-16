@@ -42,6 +42,8 @@ These are servers found by internet scanners, often misconfigured machines. They
 
 ## Code map
 
+The Linux app lives in `apps/linux/src/darvazeh/`. The shared Go core that will replace its service is in [`core/`](../core) and serves the same [local API](api.md).
+
 | Module | Role |
 |---|---|
 | `relay.py` | asyncio HTTP proxy: routing, racing/failover, PAC + local API |

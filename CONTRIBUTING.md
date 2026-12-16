@@ -8,11 +8,23 @@ Thanks for helping! The most useful contributions right now:
 2. **Other desktops**: testing and fixes for GNOME, other distros, and other browsers.
 3. **Translations** of the app and docs.
 
+## Repository layout
+
+| Path | What |
+|---|---|
+| `core/` | Go core shared by every platform: server lists, checks, relay, local API |
+| `apps/linux/` | Linux app (Python + GTK 4), today's shipping version |
+| `apps/windows/`, `apps/macos/`, `apps/ios/`, `apps/android/` | coming; each is a thin UI on top of `core/` |
+| `docs/` | design notes and the [local API](docs/api.md) every app talks to |
+| `assets/` | logo, banner, screenshots shared by all apps |
+
 ## Development
+
+Linux app:
 
 ```bash
 git clone https://github.com/darvazeh/darvazeh
-cd darvazeh
+cd darvazeh/apps/linux
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q
@@ -21,13 +33,21 @@ PYTHONPATH=src python3 -m darvazeh          # window
 PYTHONPATH=src python3 -m darvazeh service  # background relay in the foreground
 ```
 
-The app has **no runtime dependencies** besides Python 3.10+, `curl` and PyGObject (GTK 4). Please keep it that way.
+The Linux app has **no runtime dependencies** besides Python 3.10+, `curl` and PyGObject (GTK 4). Please keep it that way.
+
+Core (Go 1.22+):
+
+```bash
+cd core
+go test ./...
+go run ./cmd/darvazehd   # serves the PAC file and the API on 127.0.0.1:8899
+```
 
 ## Pull requests
 
 - One topic per PR, with a short description of how you tested it.
 - Never commit real proxy lists, personal IPs, logs or screenshots with personal data.
-- Run `pytest` and `ruff check .` before pushing. CI runs both.
+- Run the checks for the part you changed (`pytest` and `ruff check .` in `apps/linux`, `go test ./...` in `core`). CI runs them for every folder a PR touches.
 
 ---
 
