@@ -239,7 +239,7 @@ struct WelcomeView: View {
                 }
             }
             point("globe", L("Darvazeh gives your browser an Iranian IP, only for Iranian sites. Everything else stays direct and fast."))
-            point("menubar.rectangle", L("It lives in the menu bar. Click the shield to connect or disconnect."))
+            point("menubar.rectangle", L("It lives in the menu bar. Click the gate icon to connect or disconnect."))
             point("lock.trianglebadge.exclamationmark", L("Free proxies are not private. Do not use them for banking or passwords."))
             point("key", L("Next, macOS asks for your password once, so Darvazeh can set the proxy setting for your browsers. You can undo it in Settings."))
             if let err = model.setupError {

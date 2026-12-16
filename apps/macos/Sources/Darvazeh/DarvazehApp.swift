@@ -50,7 +50,7 @@ enum Welcome {
                 .environmentObject(AppModel.shared)
                 .appLanguage(Language.code)
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = L("Welcome to Darvazeh")
+            w.title = L("Darvazeh")
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
