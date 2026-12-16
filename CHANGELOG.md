@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0](https://github.com/Darvazeh/darvazeh/compare/v1.1.0...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* **core:** Firefox user.js on every desktop and instant Windows proxy refresh ([#25](https://github.com/Darvazeh/darvazeh/issues/25)) ([077a96f](https://github.com/Darvazeh/darvazeh/commit/077a96fe1a47d5aa7911723692c97885abec40e5))
+* **core:** port the connection engine to Go ([#28](https://github.com/Darvazeh/darvazeh/issues/28)) ([765cf31](https://github.com/Darvazeh/darvazeh/commit/765cf31024383d7b9ef07c76e6f7448627c4947c))
+* **linux:** compact libadwaita window with a preferences window ([#32](https://github.com/Darvazeh/darvazeh/issues/32)) ([fcbe8b3](https://github.com/Darvazeh/darvazeh/commit/fcbe8b3af7e87ac3778efa76a0a9bdbda0e099b0))
+* **linux:** Firouzeh brand with a gate switch ([#33](https://github.com/Darvazeh/darvazeh/issues/33)) ([5b13c38](https://github.com/Darvazeh/darvazeh/commit/5b13c3822da32372f4d694bad4619afed00a99ac))
+* **linux:** polish window UI/UX and add design guidelines ([#29](https://github.com/Darvazeh/darvazeh/issues/29)) ([dd5ae88](https://github.com/Darvazeh/darvazeh/commit/dd5ae889fe5fe8c76c085f16b74469cc420aecbb))
+* **macos:** menu bar app on top of darvazehd ([#31](https://github.com/Darvazeh/darvazeh/issues/31)) ([1090402](https://github.com/Darvazeh/darvazeh/commit/10904026e24a3907600981c87c90333136d6e4c1))
+* **windows:** native WinUI 3 tray app with the Firouzeh gate switch ([#30](https://github.com/Darvazeh/darvazeh/issues/30)) ([4ee1cce](https://github.com/Darvazeh/darvazeh/commit/4ee1cce54593b9287690979d7c83390dfea80965))
+
 ## [1.1.0](https://github.com/Darvazeh/darvazeh/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 
