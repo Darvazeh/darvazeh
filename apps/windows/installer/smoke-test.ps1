@@ -55,7 +55,14 @@ function Save-Screen($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-  $bmp.Save((Join-Path (Get-Location) "dist\$name.png"))
+  $path = Join-Path (Get-Location) "dist\$name.png"
+  $bmp.Save($path)
+  # Also in the log, folded, for reviewers who cannot download artifacts.
+  Write-Host "::group::$name.png (base64)"
+  Write-Host "BEGIN $name"
+  Write-Host ([Convert]::ToBase64String([IO.File]::ReadAllBytes($path)))
+  Write-Host "END $name"
+  Write-Host '::endgroup::'
 }
 Start-Sleep 4
 Save-Screen 'screenshot-flyout'
