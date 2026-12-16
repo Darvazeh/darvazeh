@@ -21,6 +21,8 @@ python3 - <<'PY' || { echo "Missing: PyGObject with GTK 4 (python3-gi, gir1.2-gt
 import gi
 gi.require_version("Gtk", "4.0")
 PY
+python3 -c 'import gi; gi.require_version("Adw", "1")' 2>/dev/null ||
+  echo "Tip: install libadwaita (gir1.2-adw-1 / libadwaita) so the window follows your system's light/dark style."
 
 # --- migrate from IranConnect ------------------------------------------------
 if systemctl --user list-unit-files iranconnect.service >/dev/null 2>&1; then

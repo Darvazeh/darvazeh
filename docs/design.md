@@ -136,11 +136,22 @@ macOS users expect a small utility like this to live in the menu bar, not the Do
 
 ## Linux
 
-- GTK 4 window today (`apps/linux/src/darvazeh/gui.py`): header bar with one primary menu, `Ctrl+Enter`
-  connect/disconnect, `F5` refresh the list, `Ctrl+W` close (the service keeps running).
-- Next: move to libadwaita (`AdwToastOverlay` for short messages, `AdwPreferencesDialog` for settings,
-  follow the system light/dark style), and a StatusNotifierItem tray icon on desktops that have one (KDE).
-  GNOME has no tray, so notifications carry the state changes there.
+GTK 4 window (`apps/linux/src/darvazeh/gui.py`), with libadwaita when it is installed:
+
+- **One compact window that never scrolls** (380 × 660, fits a 768 px screen and the Steam Deck):
+  power button, state, mode as a linked pair, and one boxed list with where traffic leaves Iran
+  (city, ISP, exit IP with a copy button, latency), ↓/↑/time, and a row that opens the servers.
+- **Preferences window** (`Ctrl+,`) with three pages in the header's view switcher: General (connect
+  automatically, notifications), Servers (list, pick one while connected, refresh, add your own) and Log
+  (copy, open folder). Long lists scroll there, never in the main window.
+- **libadwaita present**: follows the system light/dark style, accent colour and high contrast;
+  `AdwBanner` for the browser restart, toasts for short confirmations, `AdwAboutDialog`.
+  **Without it** (SteamOS, older desktops): the same widgets with a dark stylesheet that defines the
+  same named colours, a revealer banner and revealer toasts.
+- Shortcuts: `Ctrl+Enter` connect/disconnect, `Ctrl+,` preferences, `F5` refresh the list, `Ctrl+?`
+  shortcuts window, `Ctrl+W` close (the service keeps running).
+- Next: a StatusNotifierItem tray icon on desktops that have one (KDE). GNOME has no tray, so
+  notifications carry the state changes there.
 
 ## Checklist before a UI change is merged
 

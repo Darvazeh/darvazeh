@@ -1,6 +1,6 @@
 # Darvazeh for Linux
 
-The Linux app: a background relay (`systemd --user` service) plus a GTK 4 window and a command line.
+The Linux app: a background relay (`systemd --user` service) plus a GTK 4 window (libadwaita when installed) and a command line.
 Python standard library only, no root needed. Works on SteamOS (Steam Deck), KDE and GNOME.
 
 Install from the repository root with `./scripts/install.sh`. See the [main README](../../README.md)
