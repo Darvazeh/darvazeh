@@ -17,21 +17,25 @@ have the [UI/UX Pro Max](../.claude/skills/ui-ux-pro-max/SOURCE.md) skill. This 
 4. **Persian first, right to left.** Persian is the default language. IPs, URLs and browser names are wrapped
    in a left-to-right isolate (`U+2066 … U+2069`) and a sentence never *starts* with a Latin word, or the
    whole line is laid out left to right.
-5. **Native shell.** Use the platform's own materials, icons, menus and notification system. Do not draw
-   custom blur, title bars or switches where the system has one.
+5. **Native shell, branded centre.** Use the platform's own materials, icons, menus and notification
+   system; do not draw custom blur or title bars. The one branded control is the gate switch (below):
+   it is the app's identity, so it looks the same everywhere.
 
 ## States and copy
 
 Every app shows the same five states with the same words. `state` comes from `/api/status`; *offline*
 means the API does not answer.
 
-| State | Title | Line under it | Icon |
+| State | State word | Line under it | Gate switch |
 |---|---|---|---|
-| offline | سرویس در دسترس نیست | در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه… | dimmed, button disabled |
-| disconnected | وصل نیستید | برای اتصال، دکمه را بزن. | outline |
-| connecting | در حال اتصال… | the `progress` message, with a progress bar | amber, pulsing (static with Reduce Motion) |
-| connected, mode `iran` | متصل · IP ایران | سایت‌های ایرانی از ایران باز می‌شوند، بقیه مستقیم. | filled, green |
-| connected, mode `all` | متصل · IP ایران | همه‌ی ترافیک از ایران رد می‌شود. | filled, green |
+| offline | سرویس در دسترس نیست | در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه… | dimmed, disabled |
+| disconnected | خاموش | یک لمس تا ایران | off: knob at the start, grey gate, dark track |
+| connecting | در حال اتصال… | the `progress` message | gold glow, pulsing (static with Reduce Motion) |
+| connected | وصل | با IP ایران، از {city} | on: knob at the end, turquoise and gold gate, turquoise track |
+
+- The state word is one short word, big and bold. Do not write "the gate is open/closed": the gate is
+  the logo, not a metaphor in the copy.
+- The mode (only Iranian sites / all traffic) is shown by the mode pills under the switch, not in the title.
 
 - Latency is shown in milliseconds (`410 ms`), not seconds.
 - Common city names are shown in Persian (`تهران`); unknown cities stay as given.
@@ -40,27 +44,37 @@ means the API does not answer.
 - Notifications only for changes the user did not see: *connected* after connecting in the background, and
   an *unexpected* disconnect. Never for a disconnect the user asked for.
 
-## Colour and type
+## Brand: Firouzeh
 
-The brand is dark: navy surfaces, green for connected, amber for busy, blue for the primary action.
+Turquoise tile (firouzeh), lapis, gold and chalk, with a faint girih pattern behind the window. The layout
+is minimal: a big state word, one line under it, and the big gate switch.
 
-| Token | Value | Use |
-|---|---|---|
-| `surface` | `#121826` → `#0b0f17` | window background |
-| `text` | `#e8ecf4` | primary text |
-| `text-muted` | `#8f9ab2` | secondary text (6.3:1 on `surface`) |
-| `text-faint` | `#8b96ae` | captions (≥ 5.5:1) |
-| `connected` | `#2fd38a` / `#3ee69a` | connected state |
-| `busy` | `#f2b544` / `#ffc95e` | connecting, updating |
-| `accent` | `#2b6cf6` | primary buttons (white text 4.6:1) |
-| `focus` | `#6ea8ff` | 2 px focus ring, always visible |
+![Linux app in the Firouzeh brand](images/linux-ui-firouzeh.png)
 
-All text is at least 4.5:1 against its background (WCAG AA) and at least 12 px. On macOS and Windows,
-prefer the system's semantic colours and materials and use these only as the accent and state colours,
-so light mode, dark mode and high contrast all work.
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `surface` | `#0e2a3a` | `#f6f1e6` | window background (girih pattern at ~6% on top) |
+| `text` | `#f4efe2` (chalk) | `#10293a` | primary text |
+| `text-muted` | `#a9c3cc` | `#5b6f78` | secondary text (≥ 4.5:1) |
+| `accent` | `#1a9e9a` (firouzeh) | `#1a9e9a` | switch track when on, primary buttons (white text) |
+| `connected` | `#5fe0d6` | `#0b6e6a` | the word وصل and other "on" text |
+| `gold` | `#e9c46a` | `#8a6418` | connecting glow, gate door, hairline borders at 22% |
+| `knob-off` | `#14315f` (lapis) | `#ffffff` | switch knob when off |
+| `focus` | the accent colour | | 2 px focus ring, always visible |
 
-Persian type: **Vazirmatn**, falling back to Noto Sans Arabic. On macOS and Windows the system font
-(SF Pro / Segoe UI Variable) renders Persian well; bundle Vazirmatn only if a brand look is wanted.
+**The gate switch** is a pill about 184 × 76 px whose round knob *is* the gate logo (a pointed arch with
+a gold door). Off: knob at the start (right in RTL), grey gate. On: knob slides to the end, gate turns
+turquoise and gold, the track fills with turquoise and glows softly. Connecting: gold glow pulses. It is a
+real toggle (keyboard, checked state, an accessible name that says the action), never a picture.
+
+The logo appears in two places only: the knob and next to the "دروازه" wordmark in the title bar.
+
+All text is at least 4.5:1 against its background (WCAG AA) and at least 12 px. With high contrast on,
+drop the brand colours and pattern and use the system's. On macOS and Windows keep the system materials
+(vibrancy, Mica) and use the brand only for the switch, the state word and accents.
+
+Type: **Vazirmatn** for everything, falling back to Noto Sans Arabic / the system font. **Lalezar** only for
+the "دروازه" wordmark.
 
 ## Settings
 
@@ -136,11 +150,23 @@ macOS users expect a small utility like this to live in the menu bar, not the Do
 
 ## Linux
 
-- GTK 4 window today (`apps/linux/src/darvazeh/gui.py`): header bar with one primary menu, `Ctrl+Enter`
-  connect/disconnect, `F5` refresh the list, `Ctrl+W` close (the service keeps running).
-- Next: move to libadwaita (`AdwToastOverlay` for short messages, `AdwPreferencesDialog` for settings,
-  follow the system light/dark style), and a StatusNotifierItem tray icon on desktops that have one (KDE).
-  GNOME has no tray, so notifications carry the state changes there.
+GTK 4 window (`apps/linux/src/darvazeh/gui.py`), with libadwaita when it is installed:
+
+- **One compact window that never scrolls** (380 × 660, fits a 768 px screen and the Steam Deck):
+  state word, gate switch, mode pills, three tiles (ping, download, time; upload in the tooltip) and one
+  boxed list with where traffic leaves Iran (city, ISP, exit IP with a copy button) and a row that opens
+  the servers.
+- **Preferences window** (`Ctrl+,`) with three pages in the header's view switcher: General (connect
+  automatically, notifications), Servers (list, pick one while connected, refresh, add your own) and Log
+  (copy, open folder). Long lists scroll there, never in the main window.
+- **libadwaita present**: follows the system light/dark style (Firouzeh dark or light) and high contrast;
+  `AdwBanner` for the browser restart, toasts for short confirmations, `AdwAboutDialog`.
+  **Without it** (SteamOS, older desktops): the same widgets with a dark stylesheet that defines the
+  same named colours, a revealer banner and revealer toasts.
+- Shortcuts: `Ctrl+Enter` connect/disconnect, `Ctrl+,` preferences, `F5` refresh the list, `Ctrl+?`
+  shortcuts window, `Ctrl+W` close (the service keeps running).
+- Next: a StatusNotifierItem tray icon on desktops that have one (KDE). GNOME has no tray, so
+  notifications carry the state changes there.
 
 ## Checklist before a UI change is merged
 
