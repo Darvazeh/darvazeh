@@ -16,7 +16,7 @@ The obvious approach, switching the desktop proxy setting on Connect, does not w
 | The desktop proxy setting is ignored completely | Firefox flatpak |
 | Open keep-alive / HTTP/2 connections keep using the old route | all browsers |
 
-So Darvazeh writes the browser setting **once**: a PAC file served by the relay that says *use 127.0.0.1:8899, and if it doesn't answer go DIRECT*. The relay runs as a `systemd --user` service. Connect and Disconnect only flip a switch inside the relay and close open tunnels so the browser reconnects through the new route. If the service is stopped, browsers silently go direct, so the internet never breaks.
+So Darvazeh writes the browser setting **once**: a PAC file served by the relay that says *use 127.0.0.1:8899, and if it doesn't answer go DIRECT*. The relay runs in the background: a `systemd --user` service on Linux, `darvazehd` started by the tray app on Windows, and a LaunchAgent on macOS. Connect and Disconnect only flip a switch inside the relay and close open tunnels so the browser reconnects through the new route. If the service is stopped, browsers silently go direct, so the internet never breaks.
 
 ## Where the servers come from
 
@@ -40,9 +40,12 @@ These are servers found by internet scanners, often misconfigured machines. They
 | `~/.local/share/darvazeh/settings.json` | mode, port, auto-connect, extra Iranian domains |
 | `~/.config/systemd/user/darvazeh.service` | the background relay |
 
+These are the Linux paths. Windows keeps the service files in `%APPDATA%\Darvazeh` (the app log is in `%LOCALAPPDATA%\Darvazeh`) and macOS in
+`~/Library/Application Support/Darvazeh`.
+
 ## Code map
 
-The Linux app lives in `apps/linux/src/darvazeh/`. The shared Go core that will replace its service is in [`core/`](../core) and serves the same [local API](api.md).
+The shared Go core, `darvazehd`, is in [`core/`](../core); the [Windows](../apps/windows) and [macOS](../apps/macos) apps run it and talk to it through the [local API](api.md). The Linux app lives in `apps/linux/src/darvazeh/` and still has its own Python service with the same API:
 
 | Module | Role |
 |---|---|
