@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Darvazeh</title>
+<style>
+/* Fluent (Windows 11) look: Segoe UI Variable, layered cards on a Mica-like
+   background, 4/8 px radii, subtle strokes, system light/dark theme. */
+:root {
+  --bg: #f3f3f3; --card: #ffffffb3; --card-solid: #fbfbfb; --stroke: #0000000f; --stroke-strong: #00000024;
+  --text: #1a1a1a; --text2: #5c5c5c; --text3: #8a8a8a;
+  --accent: #2b6cf6; --accent-hover: #1f5ae0; --accent-text: #ffffff; --link: #1d5bd8;
+  --on: #13804f; --on-fill: #2fd38a; --on-ink: #062a19; --on-soft: #2fd38a2e; --busy: #b97400; --busy-soft: #f2b5442e;
+  --subtle: #0000000a; --subtle-hover: #00000012; --control: #ffffffb3; --control-hover: #f9f9f980;
+  --warn-bg: #fff4ce; --warn-stroke: #f2d28a; --warn-text: #5c4400;
+  --focus: #1d5bd8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #202020; --card: #ffffff0d; --card-solid: #2b2b2b; --stroke: #ffffff12; --stroke-strong: #ffffff24;
+    --text: #ffffff; --text2: #c5c5c5; --text3: #9a9a9a;
+    --accent: #2b6cf6; --accent-hover: #4a82f7; --accent-text: #ffffff; --link: #6ea8ff;
+    --on: #3ee69a; --on-fill: #2fd38a; --on-ink: #062a19; --on-soft: #3ee69a24; --busy: #ffc95e; --busy-soft: #ffc95e24;
+    --subtle: #ffffff0f; --subtle-hover: #ffffff17; --control: #ffffff0f; --control-hover: #ffffff15;
+    --warn-bg: #433519; --warn-stroke: #6b5524; --warn-text: #ffdf9e;
+    --focus: #6ea8ff;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 14px/20px "Segoe UI Variable Text", "Segoe UI", Tahoma, sans-serif;
+  background: var(--bg); color: var(--text);
+  user-select: none; -webkit-user-select: none; overflow-x: hidden;
+}
+.ltr { direction: ltr; unicode-bidi: isolate; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+main { padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: var(--stroke-strong); border-radius: 3px; }
+
+header { display: flex; align-items: center; gap: 10px; }
+header img { width: 32px; height: 32px; border-radius: 8px; }
+header .name { font: 600 16px/22px "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+header .sub { color: var(--text2); font-size: 12px; line-height: 16px; }
+
+.card { background: var(--card); border: 1px solid var(--stroke); border-radius: 8px; padding: 14px 16px; }
+.card h2 { margin: 0; font: 600 14px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.muted { color: var(--text2); }
+.tiny { color: var(--text3); font-size: 12px; line-height: 16px; }
+
+/* hero */
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 16px 18px; gap: 6px; }
+.power {
+  width: 112px; height: 112px; border-radius: 50%; border: 1px solid var(--stroke-strong);
+  background: var(--control); display: grid; place-items: center; cursor: pointer;
+  color: var(--text2); transition: background .2s, color .2s, box-shadow .3s, border-color .2s; margin-bottom: 8px;
+}
+.power:hover { background: var(--control-hover); color: var(--text); }
+.power:active { transform: scale(.98); }
+.power svg { width: 44px; height: 44px; }
+.power.on { background: var(--on-fill); border-color: transparent; color: var(--on-ink); box-shadow: 0 0 0 8px var(--on-soft), 0 8px 24px var(--on-soft); }
+.power:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.power.busy { border-color: var(--busy); color: var(--busy); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--busy-soft); } 70% { box-shadow: 0 0 0 16px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .power:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.power.busy { animation: none; } * { transition: none !important; } }
+.state { font: 600 20px/28px "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+.state.on { color: var(--on); } .state.busy { color: var(--busy); }
+.progress { width: 100%; height: 3px; border-radius: 2px; background: var(--stroke); overflow: hidden; margin-top: 6px; }
+.progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; border-radius: 2px; }
+.progress.indeterminate > div { width: 30%; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(100%); } to { transform: translateX(-340%); } }
+
+/* segmented control */
+.segment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--subtle); border: 1px solid var(--stroke); border-radius: 8px; }
+.segment button { border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; cursor: pointer; color: var(--text2); }
+.segment button:hover { background: var(--subtle-hover); color: var(--text); }
+.segment button[aria-checked="true"] { background: var(--card-solid); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px #0000001f; }
+.hint { margin-top: 6px; }
+
+/* key/value + stats */
+.loc { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-fill); }
+.loc .big { font-weight: 600; flex: 1; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.kv dt { color: var(--text2); font-size: 12px; } .kv dd { margin: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; border-top: 1px solid var(--stroke); padding-top: 10px; text-align: center; }
+.stats b { display: block; font-weight: 600; } .stats span { color: var(--text3); font-size: 12px; }
+
+/* buttons */
+.btn { border: 1px solid var(--stroke-strong); background: var(--control); border-radius: 4px; padding: 5px 12px; cursor: pointer; min-height: 32px; }
+.btn:hover { background: var(--control-hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.accent { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+.btn.accent:hover { background: var(--accent-hover); }
+.link { border: 0; background: none; color: var(--link); cursor: pointer; padding: 0; font-size: 12px; }
+.link:hover { text-decoration: underline; }
+
+/* servers */
+.row-head { display: flex; align-items: center; gap: 8px; }
+.row-head > div { flex: 1; }
+.list { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.srv { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 4px; border: 0; background: transparent; text-align: right; width: 100%; cursor: pointer; position: relative; }
+.srv:hover { background: var(--subtle-hover); }
+.srv.current { background: var(--subtle); }
+.srv.current::before { content: ""; position: absolute; right: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--on-fill); }
+.srv .t { flex: 1; min-width: 0; }
+.srv .t div:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.add { display: flex; gap: 8px; margin-top: 12px; }
+.add input { flex: 1; min-width: 0; border: 1px solid var(--stroke-strong); border-bottom-color: var(--text3); background: var(--control); border-radius: 4px; padding: 5px 10px; direction: ltr; text-align: left; user-select: text; }
+.add input:focus { outline: none; border-bottom: 2px solid var(--accent); }
+
+/* toggles */
+.setting { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.setting + .setting { border-top: 1px solid var(--stroke); padding-top: 12px; margin-top: 8px; }
+.setting > div { flex: 1; }
+.toggle { width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--text2); background: transparent; position: relative; cursor: pointer; flex: none; padding: 0; }
+.toggle::after { content: ""; position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--text2); transition: right .15s; }
+.toggle[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.toggle[aria-checked="true"]::after { right: 23px; background: var(--accent-text); }
+
+.banner { background: var(--warn-bg); border: 1px solid var(--warn-stroke); color: var(--warn-text); border-radius: 8px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; }
+.banner span { flex: 1; font-size: 13px; }
+.tip { background: var(--card); border: 1px solid var(--stroke); border-inline-start: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; }
+.tip p { margin: 4px 0 8px; font-size: 13px; color: var(--text2); }
+.err { color: #c42b1c; font-size: 12px; margin-top: 6px; }
+@media (prefers-color-scheme: dark) { .err { color: #ff99a4; } }
+.copy { border: 0; background: none; color: var(--link); cursor: pointer; font-size: 12px; padding: 0 6px; }
+.add input[aria-invalid="true"] { border-bottom: 2px solid #c42b1c; }
+@media (forced-colors: active) { .power, .toggle, .btn, .segment button[aria-checked="true"] { border: 1px solid ButtonText; } .toggle[aria-checked="true"] { background: Highlight; } }
+.toast { position: fixed; left: 16px; right: 16px; bottom: 16px; background: var(--card-solid); border: 1px solid var(--stroke-strong); border-radius: 8px; padding: 10px 14px; box-shadow: 0 8px 24px #00000040; transition: opacity .2s, transform .2s; }
+.toast.hide { opacity: 0; transform: translateY(8px); pointer-events: none; }
+footer { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+footer .links { display: flex; gap: 16px; }
+kbd { font: inherit; direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img alt="" src="{{LOGO}}">
+    <div>
+      <div class="name">دروازه</div>
+      <div class="sub">سایت‌های ایرانی از هر جای دنیا</div>
+    </div>
+  </header>
+
+  <section class="tip" id="tip" hidden>
+    <b>آیکون دروازه را کنار ساعت نگه دار</b>
+    <p>ویندوز آیکون‌های جدید را پشت فلش <b>^</b> کنار ساعت پنهان می‌کند. آیکون دروازه را از آنجا روی نوار وظیفه بکش، یا در Settings › Personalization › Taskbar › Other system tray icons روشنش کن.</p>
+    <button class="btn" id="tipOk">فهمیدم</button>
+  </section>
+
+  <section class="card hero" id="hero">
+    <button class="power" id="power" aria-label="اتصال">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+    <div class="state" id="state" role="status" aria-live="polite">در حال راه‌اندازی…</div>
+    <div class="muted" id="sub"></div>
+    <div class="progress" id="progress" hidden><div></div></div>
+    <button class="link" id="retry" hidden>راه‌اندازی دوباره‌ی سرویس</button>
+  </section>
+
+  <div class="banner" id="banner" hidden>
+    <span id="bannerText"></span>
+    <button class="btn" id="bannerBtn"></button>
+  </div>
+
+  <section>
+    <div class="segment" role="radiogroup" aria-label="حالت">
+      <button role="radio" aria-checked="true" data-mode="iran">فقط سایت‌های ایرانی</button>
+      <button role="radio" aria-checked="false" data-mode="all">همه‌ی ترافیک</button>
+    </div>
+    <div class="tiny hint" id="modeHint"></div>
+  </section>
+
+  <section class="card" id="conn" hidden>
+    <div class="loc"><span class="dot"></span><span class="big" id="loc"></span><span class="muted ltr" id="ping"></span></div>
+    <dl class="kv">
+      <dt>IP</dt><dd><span class="ltr" id="ip"></span><button class="copy" id="copyIp" aria-label="کپی IP">کپی</button></dd>
+      <dt>اپراتور</dt><dd id="isp"></dd>
+      <dt>سرور</dt><dd class="ltr" id="server"></dd>
+    </dl>
+    <div class="stats">
+      <div><b class="ltr" id="down_b"></b><span>دانلود</span></div>
+      <div><b class="ltr" id="up_b"></b><span>آپلود</span></div>
+      <div><b class="ltr" id="time"></b><span>مدت اتصال</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row-head">
+      <div><h2 id="srvTitle">سرورها</h2><div class="tiny" id="srvAge"></div></div>
+      <button class="btn" id="update">به‌روزرسانی</button>
+    </div>
+    <div class="list" id="list" role="list"></div>
+    <button class="link" id="more" hidden></button>
+    <form class="add" id="addForm">
+      <input id="addUrl" placeholder="socks5://1.2.3.4:1080" aria-label="سرور خودت" spellcheck="false" autocomplete="off">
+      <button class="btn" type="submit">افزودن</button>
+    </form>
+    <div class="err" id="addErr" role="alert" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="setting">
+      <div><div>اتصال خودکار</div><div class="tiny">وقتی سرویس شروع می‌شود، خودش وصل شود</div></div>
+      <button class="toggle" role="switch" aria-checked="false" id="auto" aria-label="اتصال خودکار"></button>
+    </div>
+    <div class="setting">
+      <div><div>اجرا با ورود به ویندوز</div><div class="tiny">آیکون دروازه کنار ساعت می‌ماند</div></div>
+      <button class="toggle" role="switch" aria-checked="false" id="startup" aria-label="اجرا با ورود به ویندوز"></button>
+    </div>
+  </section>
+
+  <footer>
+    <div class="tiny">⚠ پروکسی‌های رایگان امن نیستند؛ برای بانک و رمز عبور استفاده نکن.</div>
+    <div class="links">
+      <button class="link" data-open="https://github.com/darvazeh/darvazeh">GitHub</button>
+      <button class="link" data-open="https://github.com/darvazeh/darvazeh/issues/new/choose">گزارش مشکل</button>
+      <button class="link" id="logs">پوشه‌ی گزارش</button>
+    </div>
+    <div class="tiny">نسخه‌ی <span class="ltr" id="version"></span> · <kbd>Ctrl+Enter</kbd> اتصال · <kbd>F5</kbd> به‌روزرسانی لیست · <kbd>Esc</kbd> بستن</div>
+  </footer>
+</main>
+<div class="toast hide" id="toast" role="alert"></div>
+
+<script>
+"use strict";
+// States and words follow docs/design.md.
+const $ = (id) => document.getElementById(id);
+const fa = (s) => String(s).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const LRI = "⁦", PDI = "⁩";
+const CITIES = { tehran: "تهران", mashhad: "مشهد", isfahan: "اصفهان", esfahan: "اصفهان", karaj: "کرج", shiraz: "شیراز",
+  tabriz: "تبریز", qom: "قم", ahvaz: "اهواز", kermanshah: "کرمانشاه", urmia: "ارومیه", rasht: "رشت", zahedan: "زاهدان",
+  kerman: "کرمان", hamadan: "همدان", yazd: "یزد", ardabil: "اردبیل", "bandar abbas": "بندرعباس", arak: "اراک",
+  zanjan: "زنجان", sanandaj: "سنندج", qazvin: "قزوین", gorgan: "گرگان", sari: "ساری", bushehr: "بوشهر", kish: "کیش" };
+const city = (c) => CITIES[(c || "").trim().toLowerCase()] || (c ? LRI + c + PDI : "");
+const ms = (sec) => `${Math.round((sec || 0) * 1000)} ms`;
+let st = null, alive = true, showAll = false, busyUntil = 0, toastTimer = 0, first = true;
+
+function human(n) {
+  for (const u of ["B", "KB", "MB", "GB"]) {
+    if (n < 1024 || u === "GB") return u === "B" ? `${Math.round(n)} B` : `${n.toFixed(1)} ${u}`;
+    n /= 1024;
+  }
+}
+function duration(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  const p = (x) => String(x).padStart(2, "0");
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.remove("hide");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hide"), 3500);
+}
+async function post(name, key = "", value = "") {
+  const ok = await window.darvazehPost(name, key, value);
+  setTimeout(tick, 150);
+  return ok;
+}
+
+function connectOrDisconnect() {
+  if (!st || !alive) return;
+  if (st.state === "disconnected" && Date.now() >= busyUntil) {
+    busyUntil = Date.now() + 2500; // show "connecting" at once
+    render();
+    post("connect");
+  } else {
+    busyUntil = 0;
+    post("disconnect");
+  }
+}
+
+function render() {
+  const s = st || {};
+  const state = !alive ? "offline" : Date.now() < busyUntil && s.state === "disconnected" ? "connecting" : s.state;
+  const cls = { connected: "on", connecting: "busy" }[state] || "";
+  const power = $("power");
+  power.className = "power " + cls;
+  power.disabled = !alive;
+  const label = state === "disconnected" || state === "offline" ? "اتصال" : "قطع اتصال";
+  power.setAttribute("aria-label", label);
+  power.title = label;
+  $("state").className = "state " + cls;
+  $("state").textContent = { offline: "سرویس در دسترس نیست", connected: "متصل · IP ایران", connecting: "در حال اتصال…" }[state] || "وصل نیستید";
+  $("retry").hidden = alive;
+
+  const prog = s.progress;
+  const showProg = alive && prog && (state === "connecting" || s.updating);
+  $("progress").hidden = !(showProg || state === "connecting" || state === "offline");
+  $("progress").classList.toggle("indeterminate", !showProg || !prog[1]);
+  $("progress").firstElementChild.style.width = showProg && prog[1] ? `${(100 * prog[0] / prog[1]).toFixed(0)}%` : "";
+  if (state === "offline") $("sub").textContent = "در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه…";
+  else if (showProg) $("sub").textContent = prog[2] + (prog[1] ? ` (${fa(prog[0])} از ${fa(prog[1])})` : "");
+  else if (state === "connecting") $("sub").textContent = "در حال پیدا کردن بهترین سرور…";
+  else if (state === "connected") $("sub").textContent = s.mode === "iran" ? "سایت‌های ایرانی از ایران باز می‌شوند، بقیه مستقیم." : "همه‌ی ترافیک از ایران رد می‌شود.";
+  else $("sub").textContent = "برای اتصال، دکمه را بزن.";
+
+  for (const b of document.querySelectorAll(".segment button")) {
+    b.setAttribute("aria-checked", String(b.dataset.mode === (s.mode || "iran")));
+    b.disabled = !alive;
+  }
+  $("modeHint").textContent = s.mode === "all"
+    ? "همه‌چیز از ایران رد می‌شود. سایت‌های خارجی ممکن است کند شوند."
+    : "فقط سایت‌های ایرانی از ایران رد می‌شوند؛ بقیه مستقیم و سریع.";
+  $("auto").setAttribute("aria-checked", String(!!s.auto_connect));
+  $("auto").disabled = !alive;
+
+  const stale = (alive && s.stale_browsers) || [];
+  $("banner").hidden = !stale.length;
+  if (stale.length) {
+    $("bannerText").textContent = `مرورگر ${LRI}${stale[0]}${PDI} از قبل باز بوده. یک‌بار ری‌استارتش کن تا از دروازه استفاده کند (تب‌ها دوباره باز می‌شوند).`;
+    $("bannerBtn").textContent = `ری‌استارت ${LRI}${stale[0]}${PDI}`;
+    $("bannerBtn").dataset.name = stale[0];
+  }
+
+  $("conn").hidden = state !== "connected";
+  if (state === "connected") {
+    const ex = s.exit || {};
+    $("loc").textContent = `ایران · ${city(ex.city) || "شهر نامشخص"}`;
+    $("ping").textContent = ms(ex.latency);
+    $("ip").textContent = ex.exit_ip || "?";
+    $("isp").textContent = ex.isp || "—";
+    $("server").textContent = s.current || "";
+    $("down_b").textContent = human(s.bytes_down || 0);
+    $("up_b").textContent = human(s.bytes_up || 0);
+    $("time").textContent = s.since ? duration(Date.now() / 1000 - s.since) : "—";
+  }
+
+  const servers = (alive && s.servers) || [];
+  $("srvTitle").textContent = servers.length ? `${fa(servers.length)} سرور ایرانیِ سالم` : "هنوز سروری پیدا نشده";
+  const age = s.pool_age_hours ?? 1e9;
+  $("srvAge").textContent = s.updating ? "در حال به‌روزرسانی…" : age > 1e8 || !servers.length ? "لیست هنوز دانلود نشده" :
+    age < 0.02 ? "به‌روز شده: همین الان" : age < 1 ? `به‌روز شده: ${fa(Math.round(age * 60))} دقیقه پیش` : `به‌روز شده: ${fa(age.toFixed(1))} ساعت پیش`;
+  $("update").disabled = !alive || !!s.updating;
+  renderServers(servers, s.current, state === "connected");
+}
+
+let lastSig = "";
+function renderServers(servers, current, connected) {
+  const limit = showAll ? servers.length : 4;
+  const sig = JSON.stringify([servers.map((s) => s.url), current, limit, connected]);
+  if (sig === lastSig) return;
+  lastSig = sig;
+  const list = $("list");
+  list.replaceChildren();
+  for (const s of servers.slice(0, limit)) {
+    const b = document.createElement("button");
+    b.className = "srv" + (s.url === current ? " current" : "");
+    b.setAttribute("role", "listitem");
+    b.title = connected ? "برای استفاده از این سرور کلیک کن" : "اول وصل شو، بعد سرور را انتخاب کن";
+    const t = document.createElement("div");
+    t.className = "t";
+    const a = document.createElement("div");
+    a.textContent = (city(s.city) || "ایران") + (s.url === current ? " · در حال استفاده" : "");
+    const u = document.createElement("div");
+    u.className = "tiny";
+    const host = document.createElement("span");
+    host.className = "ltr";
+    host.textContent = s.url.replace(/^\w+:\/\//, "");
+    u.append(host, " ", s.isp || "");
+    t.append(a, u);
+    const l = document.createElement("span");
+    l.className = "muted ltr";
+    l.textContent = ms(s.latency);
+    b.append(t, l);
+    b.setAttribute("aria-label", `${a.textContent}، ${ms(s.latency)}`);
+    b.onclick = async () => {
+      if (!connected) return toast("اول وصل شو، بعد سرور را انتخاب کن.");
+      await post("use", "url", s.url);
+      toast("سرور عوض شد.");
+    };
+    list.append(b);
+  }
+  $("more").hidden = servers.length <= 4;
+  $("more").textContent = showAll ? "نمایش کمتر" : `نمایش همه (${fa(servers.length)})`;
+}
+
+async function tick() {
+  try {
+    const r = await window.darvazehStatus();
+    alive = r.alive;
+    if (r.alive) st = r.status;
+    $("startup").setAttribute("aria-checked", String(!!r.startup));
+    if (first) {
+      first = false;
+      $("version").textContent = r.version;
+      $("tip").hidden = !r.showTip;
+    }
+  } catch (e) {
+    alive = false;
+  }
+  render();
+}
+
+$("power").onclick = connectOrDisconnect;
+for (const b of document.querySelectorAll(".segment button")) b.onclick = () => post("mode", "v", b.dataset.mode);
+document.querySelector(".segment").onkeydown = (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = st && st.mode === "iran" ? "all" : "iran";
+    post("mode", "v", next);
+    document.querySelector(`.segment [data-mode="${next}"]`).focus();
+  }
+};
+$("auto").onclick = () => post("auto_connect", "v", st && st.auto_connect ? "0" : "1");
+$("startup").onclick = async () => {
+  const on = $("startup").getAttribute("aria-checked") !== "true";
+  $("startup").setAttribute("aria-checked", String(await window.darvazehSetStartup(on)));
+};
+function refreshList() { if (!alive) return; post("update"); toast("لیست سرورها دوباره دانلود و تست می‌شود."); }
+$("update").onclick = refreshList;
+$("more").onclick = () => { showAll = !showAll; lastSig = ""; render(); };
+$("bannerBtn").onclick = () => { post("restart_browser", "name", $("bannerBtn").dataset.name); $("banner").hidden = true; };
+$("retry").onclick = () => { window.darvazehRestartService(); setTimeout(tick, 1500); };
+$("tipOk").onclick = () => { $("tip").hidden = true; window.darvazehDismissTip(); };
+$("copyIp").onclick = async () => { if (await window.darvazehCopy($("ip").textContent)) toast("IP کپی شد."); };
+$("logs").onclick = () => window.darvazehOpenLogs();
+$("addUrl").oninput = () => { $("addErr").hidden = true; $("addUrl").removeAttribute("aria-invalid"); };
+function addError(text) {
+  $("addErr").textContent = text;
+  $("addErr").hidden = false;
+  $("addUrl").setAttribute("aria-invalid", "true");
+  $("addUrl").focus();
+}
+$("addForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const url = $("addUrl").value.trim();
+  if (!/^(socks5|socks4|http):\/\/\S+$/.test(url)) return addError("آدرس باید مثل socks5://1.2.3.4:1080 باشد (socks4:// و http:// هم قبول است).");
+  if (!alive) return addError("سرویس در دسترس نیست؛ چند ثانیه بعد دوباره امتحان کن.");
+  const ok = await post("add", "url", url);
+  if (ok) { $("addUrl").value = ""; toast("سرور اضافه شد و تست می‌شود."); } else addError("سرویس این آدرس را قبول نکرد. درستی‌اش را چک کن.");
+};
+for (const a of document.querySelectorAll("[data-open]")) a.onclick = () => window.darvazehOpen(a.dataset.open);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") window.darvazehClose();
+  else if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); connectOrDisconnect(); }
+  else if (e.key === "F5") { e.preventDefault(); refreshList(); }
+});
+document.addEventListener("contextmenu", (e) => { if (e.target.id !== "addUrl") e.preventDefault(); });
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

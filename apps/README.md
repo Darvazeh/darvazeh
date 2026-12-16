@@ -6,7 +6,7 @@ Each app is a thin UI on top of the shared [core](../core) and talks to it only 
 | App | Status | How traffic reaches Iran |
 |---|---|---|
 | [linux](linux) | shipping (Python service, moving to the Go core) | PAC file in KDE, GNOME and Firefox |
-| [windows](windows) | planned | PAC file in Windows proxy settings and Firefox |
+| [windows](windows) | tray app and window, per-user installer | PAC file in Windows proxy settings and Firefox |
 | [macos](macos) | planned | PAC file in macOS network settings and Firefox |
 | [android](android) | planned | `VpnService`, only Iranian IP ranges routed |
 | [ios](ios) | planned | Network Extension packet tunnel, only Iranian IP ranges routed |
