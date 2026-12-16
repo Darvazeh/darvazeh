@@ -1,0 +1,30 @@
+<Application
+    x:Class="Darvazeh.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- State colours from docs/design.md; everything else uses system theme brushes. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#0B7A4B" />
+                    <SolidColorBrush x:Key="BusyTextBrush" Color="#8A5A00" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="#3EE69A" />
+                    <SolidColorBrush x:Key="BusyTextBrush" Color="#FFC95E" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="ConnectedTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="BusyTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <SolidColorBrush x:Key="ConnectedFillBrush" Color="#2FD38A" />
+            <SolidColorBrush x:Key="ConnectedInkBrush" Color="#062A19" />
+            <SolidColorBrush x:Key="BusyFillBrush" Color="#F2B544" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

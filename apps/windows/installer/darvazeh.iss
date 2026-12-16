@@ -3,7 +3,7 @@
 ; Installs for the current user only: no administrator rights, nothing outside
 ; %LOCALAPPDATA%\Programs\Darvazeh and the user's own registry. The uninstaller
 ; runs "Darvazeh.exe --uninstall", which restores the proxy setting, Firefox
-; and the login entry exactly as they were.
+; and the login entry exactly as they were (through "darvazehd pac/firefox uninstall").
 ;
 ; iscc /DAppVersion=1.2.0 /DArch=x64 /DSrc=..\dist\x64 /DOut=..\dist darvazeh.iss
 
@@ -45,7 +45,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir={#Out}
 OutputBaseFilename=Darvazeh-{#AppVersion}-windows-{#Arch}-setup
-SetupIconFile=..\icons\app.ico
+SetupIconFile=..\src\Darvazeh\Assets\app.ico
 UninstallDisplayIcon={app}\Darvazeh.exe
 UninstallDisplayName=Darvazeh
 WizardStyle=modern
@@ -58,12 +58,13 @@ LicenseFile=..\..\..\LICENSE
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "{#Src}\Darvazeh.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#Src}\darvazehd.exe"; DestDir: "{app}"; Flags: ignoreversion
+; The self-contained WinUI 3 app (with .NET and the Windows App SDK) and darvazehd.exe.
+Source: "{#Src}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"
 
 [Icons]
 Name: "{userprograms}\Darvazeh"; Filename: "{app}\Darvazeh.exe"; Comment: "Iranian websites from anywhere"
+Name: "{userprograms}\Darvazeh settings"; Filename: "{app}\Darvazeh.exe"; Parameters: "--settings"; Comment: "Darvazeh settings"
 
 [Run]
 Filename: "{app}\Darvazeh.exe"; Description: "Start Darvazeh"; Flags: nowait postinstall

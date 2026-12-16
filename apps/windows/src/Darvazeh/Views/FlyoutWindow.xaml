@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The flyout above the tray icon: a short-lived surface, so Acrylic (docs/design.md).
+  One action first (the power button), the state in words, then mode, the
+  connection and the server. Everything else is in Settings.
+-->
+<Window
+    x:Class="Darvazeh.Views.FlyoutWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="دروازه">
+    <Window.SystemBackdrop>
+        <DesktopAcrylicBackdrop />
+    </Window.SystemBackdrop>
+
+    <StackPanel x:Name="Root" FlowDirection="RightToLeft" Padding="16,12,16,16" Spacing="12">
+
+        <!-- Header -->
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Image Source="ms-appx:///Assets/logo.png" Width="24" Height="24" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="دروازه" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" x:Name="SettingsButton" Style="{StaticResource SubtleButtonStyle}" Padding="8"
+                    AutomationProperties.Name="تنظیمات" ToolTipService.ToolTip="تنظیمات" Click="OnSettings">
+                <FontIcon Glyph="&#xE713;" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <!-- First run: Windows hides new tray icons in the overflow. -->
+        <InfoBar x:Name="TrayTip" Severity="Informational" IsOpen="False" Closed="OnTipClosed"
+                 Title="آیکون دروازه را کنار ساعت نگه دار"
+                 Message="ویندوز آیکون‌های جدید را پشت فلش ^ کنار ساعت پنهان می‌کند. آیکون دروازه را از آنجا روی نوار وظیفه بکش." />
+
+        <!-- One action -->
+        <StackPanel Spacing="6" HorizontalAlignment="Stretch">
+            <Button x:Name="PowerButton" Width="88" Height="88" CornerRadius="44" HorizontalAlignment="Center"
+                    BorderThickness="2" Click="OnPower" AutomationProperties.Name="اتصال">
+                <FontIcon Glyph="&#xE7E8;" FontSize="32" />
+            </Button>
+            <TextBlock x:Name="StateTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center"
+                       TextAlignment="Center" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0" />
+            <TextBlock x:Name="StateLine" Style="{StaticResource BodyTextBlockStyle}" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed" Margin="0,4,0,0" />
+            <HyperlinkButton x:Name="RetryButton" Content="راه‌اندازی دوباره‌ی سرویس" HorizontalAlignment="Center"
+                             Visibility="Collapsed" Click="OnRetry" />
+        </StackPanel>
+
+        <!-- A browser that was open before the PAC was installed needs one restart. -->
+        <InfoBar x:Name="StaleBar" Severity="Warning" IsOpen="False" IsClosable="True">
+            <InfoBar.ActionButton>
+                <Button x:Name="StaleButton" Click="OnRestartBrowser" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <!-- Mode -->
+        <RadioButtons x:Name="ModeButtons" Header="حالت" MaxColumns="2" SelectionChanged="OnMode">
+            <RadioButton Content="فقط سایت‌های ایرانی" />
+            <RadioButton Content="همه‌ی ترافیک" />
+        </RadioButtons>
+
+        <!-- Connection, while connected -->
+        <Border x:Name="ConnectionCard" Visibility="Collapsed" Padding="12" CornerRadius="8" BorderThickness="1"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+            <Grid RowSpacing="6" ColumnSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="LocationText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="PingText" Grid.Column="1" FlowDirection="LeftToRight"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="IP" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="IpText" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource SubtleButtonStyle}" Padding="6,2" Click="OnCopyIp"
+                            AutomationProperties.Name="کپی IP" ToolTipService.ToolTip="کپی IP">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="IspText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="TrafficText" Grid.Row="2" Grid.ColumnSpan="2"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- Server -->
+        <ComboBox x:Name="ServerBox" Header="سرور" HorizontalAlignment="Stretch" SelectionChanged="OnServer"
+                  PlaceholderText="اول وصل شو، بعد سرور را انتخاب کن" />
+
+        <!-- Footer -->
+        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="پروکسی‌های رایگان امن نیستند؛ برای بانک و رمز عبور استفاده نکن." />
+    </StackPanel>
+</Window>

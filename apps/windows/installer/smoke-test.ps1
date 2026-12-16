@@ -46,14 +46,23 @@ Start-Process "$app\Darvazeh.exe"
 Start-Sleep 3
 if (@(Get-Process Darvazeh).Count -ne 1) { throw 'second instance kept running' }
 
-# Screenshot of the desktop with the window open.
-Start-Sleep 4
+# Screenshots: the flyout (opened on first run and again by the second start), then Settings.
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-[System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-$bmp.Save((Join-Path (Get-Location) 'dist\screenshot-window.png'))
-Get-Content (Join-Path $env:LOCALAPPDATA 'Darvazeh\tray.log') -ErrorAction SilentlyContinue
+function Save-Screen($name) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $bmp.Save((Join-Path (Get-Location) "dist\$name.png"))
+}
+Start-Sleep 4
+Save-Screen 'screenshot-flyout'
+Stop-Process -Name Darvazeh -Force
+Start-Sleep 1
+Start-Process "$app\Darvazeh.exe" -ArgumentList '--settings'
+Start-Sleep 8
+Save-Screen 'screenshot-settings'
+if (-not (Get-Process Darvazeh -ErrorAction SilentlyContinue)) { throw 'app exited after opening Settings' }
+Get-Content (Join-Path $env:LOCALAPPDATA 'Darvazeh\app.log') -ErrorAction SilentlyContinue
 
 Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
 Start-Sleep 3

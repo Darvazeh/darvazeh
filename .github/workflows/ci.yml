@@ -88,34 +88,32 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        shell: bash
+        shell: pwsh
         working-directory: apps/windows
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
       - uses: actions/setup-go@v7
         with:
-          go-version-file: apps/windows/go.mod
-          cache-dependency-path: apps/windows/go.sum
-      - name: Format
-        run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
-      - run: go test ./...
-      - name: Build Darvazeh.exe and darvazehd.exe (x64, arm64)
+          go-version-file: core/go.mod
+      - name: Logic tests
+        run: dotnet test tests/Darvazeh.Tests --nologo
+      - name: Build (x64, arm64)
         run: |
-          ver=$(sed -n 's/.*Version = "\(.*\)".*/\1/p' ../../core/version.go)
-          echo "VERSION=$ver" >> "$GITHUB_ENV"
-          ./build.sh "$ver"
+          $ver = (Select-String -Path ../../core/version.go -Pattern 'Version = "(.*)"').Matches[0].Groups[1].Value
+          "VERSION=$ver" >> $env:GITHUB_ENV
+          ./build.ps1 -Version $ver
       - name: Installers
-        shell: pwsh
         run: ./installer/build.ps1 -Version $env:VERSION
       - name: Install, run, uninstall (x64)
-        shell: pwsh
         run: ./installer/smoke-test.ps1 -Version $env:VERSION
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: darvazeh-windows
           path: |
-            dist/*.exe
-            dist/*.png
+            apps/windows/dist/*.exe
+            apps/windows/dist/*.png
           if-no-files-found: warn

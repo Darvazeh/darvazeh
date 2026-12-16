@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Darvazeh for Windows: a WinUI 3 (Windows App SDK) tray app on top of darvazehd.
+    Unpackaged and self-contained, so the per-user installer needs no runtime
+    and no administrator rights.
+
+      dotnet publish -c Release -r win-x64     (or win-arm64)
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>Darvazeh</RootNamespace>
+    <AssemblyName>Darvazeh</AssemblyName>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Persian is the default language (docs/design.md). -->
+    <DefaultLanguage>fa-IR</DefaultLanguage>
+    <SatelliteResourceLanguages>fa;en</SatelliteResourceLanguages>
+    <Version>0.0.0</Version>
+    <Product>Darvazeh</Product>
+    <Company>Darvazeh</Company>
+    <Copyright>Darvazeh contributors, MIT License</Copyright>
+    <Description>Darvazeh</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\*.ico;Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
+  </ItemGroup>
+</Project>
