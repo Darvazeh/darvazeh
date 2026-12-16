@@ -25,65 +25,106 @@ from . import __version__, client, config  # noqa: E402
 APP_ID = "io.github.darvazeh.Darvazeh"
 GUI_SETTINGS = os.path.join(config.DATA_DIR, "gui.json")  # settings of this window only (the service has its own)
 
-# Colours come from libadwaita's named colours, so light, dark and high contrast all work.
-# Without libadwaita, FALLBACK defines the same names with the dark brand palette.
-FALLBACK = """
-@define-color window_bg_color #0f1422;
-@define-color window_fg_color #e8ecf4;
-@define-color headerbar_bg_color #121826;
-@define-color card_bg_color #182032;
-@define-color card_fg_color #e8ecf4;
-@define-color accent_bg_color #2b6cf6;
-@define-color accent_color #6ea8ff;
-@define-color success_color #3ee69a;
-@define-color warning_color #ffc95e;
-@define-color dim_fg #9aa5bd;
-window { background: @window_bg_color; color: @window_fg_color; }
-headerbar { background: @headerbar_bg_color; color: @window_fg_color; box-shadow: none; }
-list.boxed-list { background: @card_bg_color; border-radius: 12px; border: 1px solid alpha(white, .06); }
-list.boxed-list > row { padding: 0; border-bottom: 1px solid alpha(white, .05); }
+# Brand "Firouzeh": turquoise, lapis, gold and chalk, with a faint girih pattern. The brand colours are set as
+# libadwaita's named colours, so every standard widget picks them up; a light and a dark set follow the
+# system style. In high contrast mode the brand steps aside and the system colours are used unchanged.
+BRAND = {
+    "dark": {"window_bg_color": "#0e2a3a", "window_fg_color": "#f4efe2", "view_bg_color": "#0b2331",
+             "headerbar_bg_color": "#0e2a3a", "headerbar_fg_color": "#f4efe2", "headerbar_backdrop_color": "#0e2a3a",
+             "card_bg_color": "alpha(white, .06)", "card_fg_color": "#f4efe2",
+             "popover_bg_color": "#123447", "popover_fg_color": "#f4efe2", "dialog_bg_color": "#0e2a3a",
+             "accent_bg_color": "#1a9e9a", "accent_fg_color": "#ffffff", "accent_color": "#5fe0d6",
+             "success_color": "#5fe0d6", "warning_color": "#e9c46a", "dim_fg": "#a9c3cc",
+             "brand_gold": "#e9c46a", "brand_knob_off": "#14315f", "brand_knob_on": "#f4efe2",
+             "brand_border": "alpha(#e9c46a, .22)"},
+    "light": {"window_bg_color": "#f6f1e6", "window_fg_color": "#10293a", "view_bg_color": "#fffdf8",
+              "headerbar_bg_color": "#f6f1e6", "headerbar_fg_color": "#10293a", "headerbar_backdrop_color": "#f6f1e6",
+              "card_bg_color": "#ffffff", "card_fg_color": "#10293a",
+              "popover_bg_color": "#fffdf8", "popover_fg_color": "#10293a", "dialog_bg_color": "#f6f1e6",
+              "accent_bg_color": "#1a9e9a", "accent_fg_color": "#ffffff", "accent_color": "#0b6e6a",
+              "success_color": "#0b6e6a", "warning_color": "#8a6418", "dim_fg": "#5b6f78",
+              "brand_gold": "#8a6418", "brand_knob_off": "#ffffff", "brand_knob_on": "#ffffff",
+              "brand_border": "alpha(#8a6418, .22)"},
+}
+GIRIH = ('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><g fill="none" stroke="{c}" stroke-width="1">'
+         '<rect x="14" y="14" width="28" height="28"/><rect x="14" y="14" width="28" height="28" transform="rotate(45 28 28)"/>'
+         '<circle cx="28" cy="28" r="6"/><path d="M0 0L14 14M56 0L42 14M0 56L14 42M56 56L42 42"/></g></svg>')
+GIRIH_STROKE = {"dark": "rgba(233,196,106,0.06)", "light": "rgba(138,100,24,0.08)"}
+# The gate: a Persian pointed arch (the app icon's shape), turquoise with a gold doorway.
+GATE = ('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24">'
+        '<path d="M4 22V13C4 8.5 8 6 12 2C16 6 20 8.5 20 13V22Z" fill="{arch}"/>'
+        '<path d="M8.5 22V14.5C8.5 12.3 10.4 10.7 12 9C13.6 10.7 15.5 12.3 15.5 14.5V22Z" fill="{door}"/></svg>')
+GATE_ON = ("#1a9e9a", "#e9c46a")
+GATE_OFF = {"dark": ("#3d5a7a", "#0e2a3a"), "light": ("#9fb1b9", "#ffffff")}
+
+
+def brand_css(scheme):
+    c = BRAND[scheme]
+    css = "".join(f"@define-color {k} {v};\n" for k, v in c.items())
+    girih = os.path.join(config.DATA_DIR, f"girih-{scheme}.svg")
+    try:
+        with open(girih, "w") as f:
+            f.write(GIRIH.format(c=GIRIH_STROKE[scheme]))
+        css += f'window.main {{ background-image: url("file://{girih}"); background-repeat: repeat; }}\n'
+    except OSError:
+        pass
+    return css + """
+window.main, window.prefs { background-color: @window_bg_color; color: @window_fg_color; }
+headerbar { background: @headerbar_bg_color; color: @headerbar_fg_color; box-shadow: none; }
+list.boxed-list { background: @card_bg_color; color: @card_fg_color; border-radius: 14px; border: 1px solid @brand_border; }
+list.boxed-list > row { padding: 0; border-bottom: 1px solid @brand_border; background: transparent; }
 list.boxed-list > row:last-child { border-bottom: none; }
-.dim-label, .caption { color: @dim_fg; }
-.title-1 { font-size: 22px; font-weight: 800; }
+.dim-label, .caption { color: @dim_fg; opacity: 1; }
+"""
+
+
+# Without libadwaita these classes don't exist, so give them the basics.
+FALLBACK = """
 .heading { font-weight: 700; }
 .caption { font-size: 12px; }
-.toast { background: #2a3348; color: white; border-radius: 999px; padding: 8px 18px; margin: 12px; }
-.banner { background: alpha(@warning_color, .14); padding: 8px 14px; }
-.linked > button:checked { background: @accent_bg_color; color: white; }
+.toast { background: #123447; color: white; border-radius: 999px; padding: 8px 18px; margin: 12px; }
+.banner { background: alpha(@warning_color, .16); padding: 8px 14px; }
 """
-FALLBACK_ADW_ONLY = "@define-color dim_fg alpha(@window_fg_color, .7);"
 
 CSS = """
 * { font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Sans Arabic", "Cantarell", sans-serif; }
+.wordmark { font-family: "Lalezar", "Vazirmatn", sans-serif; font-size: 20px; }
 .row-box { padding: 10px 14px; min-height: 30px; }
 
-/* power button: the one action, the biggest control */
-button.power {
-  min-width: 132px; min-height: 132px; border-radius: 999px; padding: 0;
-  background: alpha(@window_fg_color, .06); border: 3px solid alpha(@window_fg_color, .14);
-  color: alpha(@window_fg_color, .65); box-shadow: none;
-  transition: border-color 250ms ease-out, color 250ms ease-out, box-shadow 300ms ease-out, background 300ms;
+/* the one action: a big switch whose knob is the gate */
+button.gate-switch {
+  min-width: 184px; min-height: 76px; padding: 8px; border-radius: 999px;
+  background: alpha(@window_fg_color, .08); border: 1px solid @brand_border; box-shadow: none;
+  transition: background 250ms ease-out, box-shadow 300ms ease-out;
 }
-button.power:hover { border-color: alpha(@window_fg_color, .3); color: @window_fg_color; }
-button.power:active { background: alpha(@window_fg_color, .12); }
-button.power:disabled { opacity: .45; }
-button.power.on {
-  background: alpha(@success_color, .14); border-color: @success_color; color: @success_color;
-  box-shadow: 0 0 0 10px alpha(@success_color, .10), 0 0 48px alpha(@success_color, .30);
+button.gate-switch:hover { background: alpha(@window_fg_color, .12); }
+button.gate-switch:checked {
+  background: @accent_bg_color;
+  box-shadow: 0 0 44px alpha(@accent_bg_color, .55), inset 0 0 0 1px alpha(@brand_gold, .45);
 }
-button.power.busy { border-color: @warning_color; color: @warning_color; animation: pulse 1.4s ease-in-out infinite; }
+button.gate-switch:disabled { opacity: .45; }
+button.gate-switch.busy { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse {
-  0%   { box-shadow: 0 0 0 0    alpha(@warning_color, .45); }
-  70%  { box-shadow: 0 0 0 22px alpha(@warning_color, 0); }
-  100% { box-shadow: 0 0 0 0    alpha(@warning_color, 0); }
+  0%   { box-shadow: 0 0 0 0    alpha(@brand_gold, .45); }
+  70%  { box-shadow: 0 0 0 20px alpha(@brand_gold, 0); }
+  100% { box-shadow: 0 0 0 0    alpha(@brand_gold, 0); }
 }
-.state-on { color: @success_color; }
-.state-busy { color: @warning_color; }
+.knob { min-width: 76px; min-height: 76px; border-radius: 999px; background: @brand_knob_off;
+        box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+button.gate-switch:checked .knob { background: @brand_knob_on; }
+
+.state-word { font-size: 46px; font-weight: 900; }
+.state-on { color: @accent_color; }
+.state-busy { color: @brand_gold; }
+.tile { background: @card_bg_color; border: 1px solid @brand_border; border-radius: 14px; padding: 10px 6px; }
+.mode > button { border-radius: 999px; padding: 4px 14px; }
+.mode > button:checked { background: alpha(@accent_bg_color, .18); color: @accent_color;
+                         box-shadow: inset 0 0 0 1px alpha(@brand_gold, .5); }
 .stat { font-weight: 700; font-feature-settings: "tnum"; }
 button:focus-visible, row:focus-visible { outline: 2px solid @accent_color; outline-offset: 2px; }
 """
 
-STATE_TEXT = {"disconnected": "وصل نیستید", "connecting": "در حال اتصال…", "connected": "متصل · IP ایران",
+STATE_TEXT = {"disconnected": "خاموش", "connecting": "در حال اتصال…", "connected": "وصل",
               "offline": "سرویس در دسترس نیست"}
 
 # The server lists name cities in English; show the common ones in Persian.
@@ -143,6 +184,16 @@ def label(text="", css=None, xalign=None, wrap=False, ellipsize=False):
     if ellipsize:
         lb.set_ellipsize(Pango.EllipsizeMode.END)
     return lb
+
+
+def gate_picture(size, colors):
+    """The gate logo as a picture. SVG needs gdk-pixbuf's SVG loader; without it, a stock icon stands in."""
+    arch, door = colors
+    try:
+        tex = Gdk.Texture.new_from_bytes(GLib.Bytes.new(GATE.format(arch=arch, door=door).encode()))
+        return Gtk.Image(paintable=tex, pixel_size=size)  # Image keeps the exact size; a Picture would grow
+    except Exception:
+        return Gtk.Image(icon_name="network-vpn-symbolic", pixel_size=size)
 
 
 def load_gui_settings():
@@ -215,6 +266,7 @@ class Toasts(Gtk.Overlay):
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="دروازه")
+        self.add_css_class("main")
         self.set_default_size(380, 660)  # fits a 768 px screen and a Steam Deck (800 px) without scrolling
         self.set_size_request(340, 560)
         self.set_icon_name(APP_ID)
@@ -240,6 +292,10 @@ class Window(Gtk.ApplicationWindow):
                             primary=True)
         mb.update_property([Gtk.AccessibleProperty.LABEL], ["منوی اصلی"])
         bar.pack_end(mb)
+        brand = Gtk.Box(spacing=8)
+        brand.append(gate_picture(22, GATE_ON))
+        brand.append(label("دروازه", "wordmark"))
+        bar.set_title_widget(brand)
         self.set_titlebar(bar)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -268,26 +324,40 @@ class Window(Gtk.ApplicationWindow):
                        margin_top=20, margin_bottom=16, margin_start=18, margin_end=18)
         outer.append(root)
 
-        # ---- the one action
-        self.power = Gtk.Button(halign=Gtk.Align.CENTER, margin_top=4)
-        self.power.set_child(Gtk.Image(icon_name="system-shutdown-symbolic", pixel_size=48))
-        self.power.add_css_class("power")
-        self.power.connect("clicked", self.on_power)
-        root.append(self.power)
-
-        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.state_lbl = label("", "title-1")
+        # ---- state in one big word, then the one action: a switch whose knob is the gate
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=18)
+        self.state_lbl = label("", "state-word")
         head.append(self.state_lbl)
         self.sub_lbl = label("", "dim-label", wrap=True)
         self.sub_lbl.set_justify(Gtk.Justification.CENTER)
         head.append(self.sub_lbl)
-        self.progress = Gtk.ProgressBar(visible=False, margin_top=6, margin_start=40, margin_end=40)
+        self.progress = Gtk.ProgressBar(visible=False, margin_top=6, margin_start=48, margin_end=48)
         head.append(self.progress)
         root.append(head)
 
+        self.power = Gtk.ToggleButton(halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=4)
+        self.power.add_css_class("gate-switch")
+        track = Gtk.Box()
+        self.knob = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.CENTER, hexpand=True)
+        self.power.set_vexpand(False)
+        self.power.set_valign(Gtk.Align.CENTER)
+        self.knob.add_css_class("knob")
+        self.knob_on = gate_picture(40, GATE_ON)
+        self.knob_off = gate_picture(40, GATE_OFF["dark"])
+        for pic in (self.knob_on, self.knob_off):
+            pic.set_halign(Gtk.Align.CENTER)
+            pic.set_valign(Gtk.Align.CENTER)
+            pic.set_hexpand(True)  # centres the logo in the knob; the knob itself does not expand
+            self.knob.append(pic)
+        track.append(self.knob)
+        self.power.set_child(track)
+        self._power_guard = False
+        self.power.connect("toggled", self.on_power)
+        root.append(self.power)
+
         # ---- mode: a linked pair, the native GTK segmented control
-        seg = Gtk.Box(halign=Gtk.Align.CENTER)
-        seg.add_css_class("linked")
+        seg = Gtk.Box(halign=Gtk.Align.CENTER, spacing=6)
+        seg.add_css_class("mode")
         self.rb_ir = Gtk.ToggleButton(label="فقط سایت‌های ایرانی")
         self.rb_all = Gtk.ToggleButton(label="همه‌ی ترافیک")
         self.rb_all.set_group(self.rb_ir)
@@ -298,34 +368,28 @@ class Window(Gtk.ApplicationWindow):
             seg.append(b)
         root.append(seg)
 
-        # ---- what the connection is doing, as a boxed list (it never needs to scroll)
+        # ---- what the connection is doing (it never needs to scroll)
+        self.tiles = Gtk.Box(homogeneous=True, spacing=8)
+        self.stat = {}
+        for k, title in (("ping", "پینگ"), ("down", "دانلود"), ("time", "زمان")):
+            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            b.add_css_class("tile")
+            v = label("", "stat")
+            b.append(v)
+            b.append(label(title, "caption dim-label"))
+            self.tiles.append(b)
+            self.stat[k] = v
+        root.append(self.tiles)
+
         self.info = boxed_list()
         self.info.connect("row-activated", self.on_info_row)
-        loc_end = Gtk.Box(spacing=4)
-        self.lat_lbl = label("", "dim-label stat")
-        loc_end.append(self.lat_lbl)
         copy = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text="کپی IP")
         copy.add_css_class("flat")
         copy.update_property([Gtk.AccessibleProperty.LABEL], ["کپی IP"])
         copy.connect("clicked", self.on_copy_ip)
-        loc_end.append(copy)
-        self.row_loc = make_row("", "", loc_end)
-        stats = Gtk.Box(homogeneous=True, hexpand=True)
-        self.stat = {}
-        for k, title in (("down", "دانلود"), ("up", "آپلود"), ("time", "مدت اتصال")):
-            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            v = label("", "stat")
-            b.append(v)
-            b.append(label(title, "caption dim-label"))
-            stats.append(b)
-            self.stat[k] = v
-        self.row_stats = Gtk.ListBoxRow(activatable=False)
-        sb = Gtk.Box()
-        sb.add_css_class("row-box")
-        sb.append(stats)
-        self.row_stats.set_child(sb)
+        self.row_loc = make_row("", "", copy)
         self.row_servers = make_row("سرورها", None, None, activatable=True)
-        for r in (self.row_loc, self.row_stats, self.row_servers):
+        for r in (self.row_loc, self.row_servers):
             self.info.append(r)
         root.append(self.info)
 
@@ -398,13 +462,21 @@ class Window(Gtk.ApplicationWindow):
             w.set_sensitive(not offline)
 
         cls = {"connected": "on", "connecting": "busy"}.get(state)
-        for c in ("on", "busy"):
-            self.power.remove_css_class(c)
+        self.power.remove_css_class("busy")
         for c in ("state-on", "state-busy"):
             self.state_lbl.remove_css_class(c)
         if cls:
-            self.power.add_css_class(cls)
             self.state_lbl.add_css_class("state-" + cls)
+        if state == "connecting":
+            self.power.add_css_class("busy")
+        on = state in ("connected", "connecting")
+        self._power_guard = True
+        self.power.set_active(on)
+        self._power_guard = False
+        # the knob slides to the end when on (left in RTL), like any switch
+        self.knob.set_halign(Gtk.Align.END if on else Gtk.Align.START)
+        self.knob_on.set_visible(on)
+        self.knob_off.set_visible(not on)
         self.state_lbl.set_text(STATE_TEXT.get(state, "اتصال به سرویس…"))
         action = "قطع اتصال" if state in ("connected", "connecting") else "اتصال"
         self.power.set_tooltip_text(action + " (Ctrl+Enter)")
@@ -423,10 +495,11 @@ class Window(Gtk.ApplicationWindow):
         else:
             self.progress.set_visible(False)
             if connected:
-                self.sub_lbl.set_text("سایت‌های ایرانی از ایران باز می‌شوند، بقیه مستقیم."
-                                      if st.get("mode") == "iran" else "همه‌ی ترافیک از ایران رد می‌شود.")
+                ex = st.get("exit") or {}
+                # starts with a Persian word, so the line stays right-to-left
+                self.sub_lbl.set_text("با IP ایران" + (f"، از {city(ex['city'])}" if ex.get("city") else ""))
             elif state == "disconnected":
-                self.sub_lbl.set_text("برای اتصال، دکمه را بزن.")
+                self.sub_lbl.set_text("یک لمس تا ایران")
             elif offline:
                 self.sub_lbl.set_text("در حال راه‌اندازی دوباره‌ی سرویس پس‌زمینه…")
 
@@ -449,20 +522,19 @@ class Window(Gtk.ApplicationWindow):
             self.banner.set_reveal_child(bool(stale))
 
         # info list: the connection rows only while connected, the servers row always
-        for r in (self.row_loc, self.row_stats):
-            r.set_visible(connected)
+        self.tiles.set_visible(connected)
+        self.row_loc.set_visible(connected)
         if connected:
             ex = st.get("exit") or {}
             self.row_loc.title.set_text(f"{city(ex.get('city')) if ex.get('city') else 'ایران'}"
                                         + (f" · {ex['isp']}" if ex.get("isp") else ""))
-            self.lat_lbl.set_text(latency(ex.get("latency")))
-            self.lat_lbl.set_tooltip_text("زمان پاسخ سرور")
-            self.row_loc.subtitle.set_text("IP خروجی " + ltr(ex.get("exit_ip") or "?"))
+            self.row_loc.subtitle.set_text("خروجی: " + ltr(ex.get("exit_ip") or "?"))
             self.row_loc.subtitle.set_visible(True)
             self.row_loc.set_tooltip_text("سرور: " + (st.get("current") or ""))
+            self.stat["ping"].set_text(latency(ex.get("latency")))
             self.stat["down"].set_text(human(st.get("bytes_down", 0)))
-            self.stat["up"].set_text(human(st.get("bytes_up", 0)))
             self.stat["time"].set_text(duration(time.time() - st.get("since", time.time())))
+            self.tiles.set_tooltip_text("آپلود: " + human(st.get("bytes_up", 0)))
         servers = st.get("servers") or []
         self.row_servers.title.set_text("سرورها" if offline else
                                         f"{len(servers)} سرور ایرانی سالم" if servers else "هنوز سرور سالمی پیدا نشده")
@@ -481,7 +553,7 @@ class Window(Gtk.ApplicationWindow):
             n.set_body("سایت‌های ایرانی حالا با IP ایران باز می‌شوند.")
         elif state == "disconnected" and prev == "connected" and not self.user_disconnect:
             n = Gio.Notification.new("اتصال دروازه قطع شد")
-            n.set_body("برای اتصال دوباره، دروازه را باز کن.")
+            n.set_body("برای اتصال دوباره، دروازه را باز کن و سوییچ را بزن.")
             n.set_priority(Gio.NotificationPriority.HIGH)
         else:
             return
@@ -490,7 +562,7 @@ class Window(Gtk.ApplicationWindow):
 
     # ------------------------------------------------------------ actions
     def on_power(self, _b=None):
-        if not self.power.get_sensitive():
+        if self._power_guard or not self.power.get_sensitive():
             return
         if self.st.get("state") in ("connected", "connecting"):
             self.user_disconnect = True
@@ -540,6 +612,7 @@ class Preferences(Gtk.Window):
     def __init__(self, main):
         super().__init__(application=main.get_application(), transient_for=main, title="تنظیمات",
                          default_width=440, default_height=560)
+        self.add_css_class("prefs")
         self.main = main
         self.servers_sig = None
         bar = Gtk.HeaderBar()
@@ -724,6 +797,19 @@ def shortcuts_window(parent):
     return win
 
 
+def load_css(provider, css):
+    if hasattr(provider, "load_from_string"):
+        provider.load_from_string(css)
+    else:
+        provider.load_from_data(css.encode(), -1)
+
+
+def add_css(display, css):
+    prov = Gtk.CssProvider()
+    load_css(prov, css)
+    Gtk.StyleContext.add_provider_for_display(display, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+
 def main():
     config.ensure_dir()
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
@@ -755,16 +841,34 @@ def main():
         Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(config.DATA_DIR, None), None)
 
     def setup(a):
-        prov = Gtk.CssProvider()
-        css = CSS + (FALLBACK_ADW_ONLY if Adw else FALLBACK)
-        prov.load_from_string(css) if hasattr(prov, "load_from_string") else prov.load_from_data(css.encode())
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov,
-                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        display = Gdk.Display.get_default()
+        add_css(display, CSS + ("" if Adw else FALLBACK))
+        brand = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(display, brand, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+        def restyle(*_):
+            if Adw:
+                sm = Adw.StyleManager.get_default()
+                scheme = "dark" if sm.get_dark() else "light"
+                css = "" if sm.get_high_contrast() else brand_css(scheme)  # high contrast: system colours only
+            else:
+                scheme, css = "dark", brand_css("dark")
+            load_css(brand, css)
+            w = win()
+            if w:
+                if w.knob_off.get_paintable():
+                    w.knob_off.set_from_paintable(gate_picture(40, GATE_OFF[scheme]).get_paintable())
+
         if Adw:  # follow the system: light, dark and high contrast
-            Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.DEFAULT)
+            sm = Adw.StyleManager.get_default()
+            sm.set_color_scheme(Adw.ColorScheme.DEFAULT)
+            sm.connect("notify::dark", restyle)
+            sm.connect("notify::high-contrast", restyle)
         else:
             Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
-        action("show", lambda: (win() or Window(a)).present())
+        restyle()
+        a.restyle = restyle
+        action("show", lambda: activate(a))
         action("toggle", lambda: win() and win().on_power(), ["<Control>Return"])
         action("update", lambda: win() and win().post("/api/update"), ["F5", "<Control>r"])
         action("preferences", lambda: win() and win().open_prefs(), ["<Control>comma"])
@@ -775,7 +879,14 @@ def main():
         a.set_accels_for_action("window.close", ["<Control>w", "<Control>q"])
 
     app.connect("startup", setup)
-    app.connect("activate", lambda a: (win() or Window(a)).present())
+    def activate(a):
+        w = win()
+        if not w:
+            w = Window(a)
+            a.restyle()  # pick the knob for the current style
+        w.present()
+
+    app.connect("activate", activate)
     app.run([])
 
 
