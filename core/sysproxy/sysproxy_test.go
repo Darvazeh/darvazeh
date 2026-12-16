@@ -81,3 +81,13 @@ func TestMacOSInstallSkipsDisabledServices(t *testing.T) {
 		t.Fatalf("restore wrong:\n%s", joined)
 	}
 }
+
+func TestWindowsInstalled(t *testing.T) {
+	f := &fake{answers: map[string]string{
+		"reg query " + winKey + " /v AutoConfigURL": "    AutoConfigURL    REG_SZ    http://127.0.0.1:8899/proxy.pac\n",
+	}}
+	w := Windows{Run: f.run}
+	if !w.Installed(8899) || w.Installed(9000) {
+		t.Fatal("Installed is wrong")
+	}
+}

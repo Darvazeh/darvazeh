@@ -10,20 +10,26 @@ const winKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings
 // Windows installs and removes the PAC on Windows using reg.exe.
 type Windows struct{ Run Runner }
 
-// Install sets AutoConfigURL and returns the previous value.
-//
-// TODO: call InternetSetOption(INTERNET_OPTION_SETTINGS_CHANGED, INTERNET_OPTION_REFRESH)
-// so running browsers notice at once instead of on their next start.
+// Install sets AutoConfigURL and returns the previous value. Running
+// browsers are told at once (RefreshWindows).
 func (w Windows) Install(port int) (Backup, error) {
 	old, _ := w.query("AutoConfigURL")
 	if _, err := w.Run("reg", "add", winKey, "/v", "AutoConfigURL", "/t", "REG_SZ", "/d", PACURL(port), "/f"); err != nil {
 		return nil, err
 	}
+	RefreshWindows()
 	return Backup{"AutoConfigURL": old}, nil
+}
+
+// Installed reports whether AutoConfigURL already points at the PAC for port.
+func (w Windows) Installed(port int) bool {
+	v, err := w.query("AutoConfigURL")
+	return err == nil && v == PACURL(port)
 }
 
 // Uninstall restores the value Install found, or deletes it if there was none.
 func (w Windows) Uninstall(b Backup) error {
+	defer RefreshWindows()
 	if old := b["AutoConfigURL"]; old != "" {
 		_, err := w.Run("reg", "add", winKey, "/v", "AutoConfigURL", "/t", "REG_SZ", "/d", old, "/f")
 		return err
