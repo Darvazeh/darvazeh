@@ -46,3 +46,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" dist/* --clobber
+
+  macos:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: macos-15
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+      - name: Build Darvazeh.app and .dmg
+        # Ad-hoc signed until the project has an Apple Developer ID (then set SIGN_IDENTITY and NOTARY_PROFILE).
+        run: VERSION="${TAG#v}" apps/macos/scripts/build.sh
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd apps/macos/build
+          shasum -a 256 Darvazeh-*.dmg > "Darvazeh-${TAG#v}-macos.sha256"
+          gh release upload "$TAG" Darvazeh-*.dmg "Darvazeh-${TAG#v}-macos.sha256" --clobber

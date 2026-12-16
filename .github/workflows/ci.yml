@@ -15,6 +15,7 @@ jobs:
     outputs:
       linux: ${{ steps.filter.outputs.linux }}
       core: ${{ steps.filter.outputs.core }}
+      macos: ${{ steps.filter.outputs.macos }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -28,6 +29,11 @@ jobs:
               - '.github/workflows/ci.yml'
             core:
               - 'core/**'
+              - '.github/workflows/ci.yml'
+            macos:
+              - 'apps/macos/**'
+              - 'core/**'
+              - 'assets/**'
               - '.github/workflows/ci.yml'
 
   linux:
@@ -75,3 +81,32 @@ jobs:
           for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
             GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/darvazehd
           done
+
+  macos:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+      - name: Tests
+        working-directory: apps/macos
+        run: swift test
+      - name: Build Darvazeh.app and .dmg
+        run: apps/macos/scripts/build.sh
+      - name: Smoke test
+        run: |
+          app=apps/macos/build/Darvazeh.app
+          "$app/Contents/MacOS/darvazehd" version
+          lipo -archs "$app/Contents/MacOS/Darvazeh" | grep -q arm64
+          lipo -archs "$app/Contents/MacOS/Darvazeh" | grep -q x86_64
+          test -f "$app/Contents/Resources/fa.lproj/Localizable.strings"
+          plutil -lint "$app/Contents/Resources/fa.lproj/Localizable.strings"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Darvazeh-macOS
+          path: apps/macos/build/*.dmg
+          retention-days: 14
