@@ -43,6 +43,18 @@ go test ./...
 go run ./cmd/darvazehd   # serves the PAC file and the API on 127.0.0.1:8899
 ```
 
+## Commits, pull requests and releases
+
+- **Branches**: short-lived branches off `main`, merged with *squash merge*. `main` is always releasable.
+- **PR titles follow [Conventional Commits](https://www.conventionalcommits.org/)**, because the squash commit takes the PR title and releases are built from it. A check enforces it.
+  - Format: `type(scope): what changed`, for example `fix(linux): keep Firefox proxy after update` or `feat(core): port the server checker`.
+  - Types: `feat` (new for users), `fix` (bug fix), `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
+  - Scopes: `core`, `linux`, `windows`, `macos`, `android`, `ios`, `site`, `docs`, `ci`, `deps`.
+  - A breaking change (for example to the [local API](docs/api.md)) gets a `!`: `feat(core)!: rename /api/use`.
+- **Versions** follow [SemVer](https://semver.org/), one version for every app. `fix` bumps the patch, `feat` the minor, `!` the major.
+- **Releases**: [release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and the changelog. Merging it tags the release, and CI attaches the Linux tarball, `darvazehd` for every desktop, and `SHA256SUMS.txt`.
+- **Labels**: `area: …` says which part (core, linux, windows, …), `type: …` what kind of issue, `good first issue` and `help wanted` are for newcomers, `site report` for sites that still don't open.
+
 ## Pull requests
 
 - One topic per PR, with a short description of how you tested it.

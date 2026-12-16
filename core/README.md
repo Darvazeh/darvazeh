@@ -6,6 +6,7 @@ The Go core shared by every Darvazeh app. It will do everything that is the same
 |---|---|---|
 | `pac` | the PAC file browsers load once | `relay.pac()` (done, byte-for-byte identical) |
 | `api` | the [local API](../docs/api.md) every UI talks to | `controller.api()` (done, with a placeholder controller) |
+| `sysproxy` | install the PAC in Windows and macOS proxy settings and restore them on uninstall | `sysproxy.py` (Windows and macOS done; Linux stays in Python for now) |
 | `sources` | download public lists, keep Iranian IPs | `sources.py` |
 | `checker`, `pool` | test each server (opens an Iranian site, exits from Iran), rank them | `checker.py`, `pool.py` |
 | `relay` | local HTTP/CONNECT proxy, Iran-only routing, racing and failover | `relay.py` |

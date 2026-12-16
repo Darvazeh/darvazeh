@@ -1,0 +1,57 @@
+name: Release
+
+# Every push to main updates a "release PR" with the next version and changelog,
+# computed from Conventional Commit messages. Merging that PR tags vX.Y.Z,
+# creates the GitHub release and attaches the files for every platform.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  assets:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+      - name: Linux app (source tarball with installer)
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="darvazeh-${TAG#v}/" -o "dist/darvazeh-linux-${TAG#v}.tar.gz" HEAD \
+            apps/linux assets scripts LICENSE README.md README.fa.md
+      - name: darvazehd for every desktop
+        working-directory: core
+        run: |
+          for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
+            os=${t%/*}; arch=${t#*/}; ext=; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" \
+              -o "../dist/darvazehd-${TAG#v}-$os-$arch$ext" ./cmd/darvazehd
+          done
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/* --clobber
