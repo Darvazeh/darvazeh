@@ -93,8 +93,14 @@ func TestPlainHTTPThroughProxyWithFailover(t *testing.T) {
 	if got := <-switched; got != "socks5://"+good || r.Current() != got {
 		t.Fatalf("switched to %s, current %s", got, r.Current())
 	}
-	if up, down, _ := r.Stats(); down == 0 || up < 0 {
-		t.Fatalf("stats %d %d", up, down)
+	// Counters are updated when the handler returns, just after the client has the body.
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, down, _ := r.Stats(); down > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("bytes_down not counted")
+		}
 	}
 }
 
