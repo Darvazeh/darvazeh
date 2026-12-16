@@ -1,7 +1,8 @@
-## What does this change? / این تغییر چه می‌کند؟
+## What does this change?
 
-## How was it tested? / چطور تست شد؟
+## How was it tested?
 
-- [ ] `pytest` passes
-- [ ] `ruff check .` passes
-- [ ] Tested on a real desktop (which one?)
+- [ ] Checks pass for the part you changed (`pytest` and `ruff check .` in `apps/linux`, `go test ./...` in `core`)
+- [ ] Tested on a real device (which one?)
+
+<!-- PR title must follow Conventional Commits, e.g. "fix(linux): keep Firefox proxy after update". See CONTRIBUTING.md. -->
