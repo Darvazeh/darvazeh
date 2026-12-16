@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0](https://github.com/Darvazeh/darvazeh/compare/v1.0.0...v1.1.0) (2026-12-16)
+
+
+### Features
+
+* monorepo layout, shared Go core, release conventions and platform groundwork ([#3](https://github.com/Darvazeh/darvazeh/issues/3)) ([c327f84](https://github.com/Darvazeh/darvazeh/commit/c327f84a837722a9be3f758bc80e44c3c9d37010))
+
 ## [1.0.0] - 2026-12-16
 
 First public release (previously a private tool called *IranConnect*).
