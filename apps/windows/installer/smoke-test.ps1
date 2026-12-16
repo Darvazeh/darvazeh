@@ -34,8 +34,10 @@ for ($i = 0; $i -lt 30 -and -not $status; $i++) {
 }
 if (-not $status) { throw 'darvazehd did not answer' }
 Write-Host "status: $($status | ConvertTo-Json -Compress -Depth 3)"
+# The PAC content type is not text/*, so PowerShell hands back bytes: decode them first.
 $pacBody = Invoke-WebRequest -Uri $pac -NoProxy -UseBasicParsing
-if ($pacBody.Content -notmatch 'FindProxyForURL') { throw 'PAC file wrong' }
+$pacText = [Text.Encoding]::UTF8.GetString($pacBody.RawContentStream.ToArray())
+if ($pacText -notmatch 'FindProxyForURL') { throw "PAC file wrong: $($pacText.Substring(0, [Math]::Min(200, $pacText.Length)))" }
 
 if ((Get-Value $key 'AutoConfigURL') -ne $pac) { throw "AutoConfigURL is '$(Get-Value $key 'AutoConfigURL')'" }
 if (-not ((Get-Value $run 'Darvazeh') -like '*Darvazeh.exe*--background')) { throw 'login entry missing' }
