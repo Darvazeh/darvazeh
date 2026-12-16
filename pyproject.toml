@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "darvazeh"
+dynamic = ["version"]
+description = "One-click Iranian IP for your browser: open Iran-only websites from abroad (Linux, Steam Deck)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Darvazeh contributors" }]
+keywords = [
+  "iran", "iranian-ip", "iran-vpn", "iran-proxy", "geo-unblock", "geo-restriction",
+  "persian", "farsi", "iranians-abroad", "steam-deck", "linux", "proxy", "pac",
+]
+classifiers = [
+  "Environment :: X11 Applications :: GTK",
+  "Intended Audience :: End Users/Desktop",
+  "Natural Language :: English",
+  "Natural Language :: Persian",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: Proxy Servers",
+]
+# Runtime needs only the Python standard library, curl, and PyGObject (GTK 4) for the window.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+darvazeh = "darvazeh.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/darvazeh/darvazeh"
+Issues = "https://github.com/darvazeh/darvazeh/issues"
+Changelog = "https://github.com/darvazeh/darvazeh/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "darvazeh.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E731", "E741", "B904"]  # short lambdas, `l` in comprehensions, re-raise as our own error types

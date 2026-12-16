@@ -1,0 +1,27 @@
+name: "Bug report / گزارش خطا"
+description: Something in the app is broken.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / چه اتفاقی افتاد؟
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / مراحل تکرار
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / گزارش
+      description: Last lines of ~/.local/share/darvazeh/darvazeh.log (remove anything private)
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: System / سیستم
+      placeholder: Distro, desktop (KDE/GNOME), browser
+    validations:
+      required: true

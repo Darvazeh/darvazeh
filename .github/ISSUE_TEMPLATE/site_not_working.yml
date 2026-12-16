@@ -1,0 +1,32 @@
+name: "A site doesn't open / سایتی باز نمی‌شود"
+description: An Iranian website still shows "access denied" or doesn't load while connected.
+labels: ["site-report"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Website / آدرس سایت
+      placeholder: https://es.tamin.ir/
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode / حالت
+      options:
+        - Only Iranian sites / فقط سایت‌های ایرانی
+        - All traffic / همه‌ی ترافیک
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you see? / چه چیزی می‌بینید؟
+      description: Error text or a screenshot. Remove any personal information. متن خطا یا اسکرین‌شات (بدون اطلاعات شخصی).
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System / سیستم
+      placeholder: Steam Deck (SteamOS 3.x), Chrome flatpak

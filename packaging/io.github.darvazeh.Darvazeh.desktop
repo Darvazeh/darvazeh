@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Darvazeh
+Name[fa]=دروازه
+GenericName=Iranian IP
+Comment=Open Iran-only websites from abroad
+Comment[fa]=دسترسی به سایت‌های ایرانی از خارج از کشور
+Exec=env PYTHONPATH=@APP_DIR@ /usr/bin/python3 -m darvazeh
+Icon=io.github.darvazeh.Darvazeh
+Terminal=false
+Type=Application
+Categories=Network;
+Keywords=iran;vpn;proxy;ip;ایران;وی‌پی‌ان;
+StartupWMClass=io.github.darvazeh.Darvazeh

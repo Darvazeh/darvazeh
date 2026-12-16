@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18213a"/><stop offset="1" stop-color="#0a0e17"/>
+    </linearGradient>
+    <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7dffc1"/><stop offset="1" stop-color="#1fb7a6"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#eafff4" stop-opacity=".95"/><stop offset=".55" stop-color="#7dffc1" stop-opacity=".45"/><stop offset="1" stop-color="#7dffc1" stop-opacity=".08"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.75" r="0.6">
+      <stop offset="0" stop-color="#3ee69a" stop-opacity=".55"/><stop offset="1" stop-color="#3ee69a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- light coming through the gate -->
+  <path d="M196 382 V268 C196 226 228 200 256 172 C284 200 316 226 316 268 V382 Z" fill="url(#door)"/>
+  <!-- Persian pointed arch (the gate) -->
+  <path d="M150 400 V256 C150 186 208 152 256 106 C304 152 362 186 362 256 V400"
+        fill="none" stroke="url(#arch)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
