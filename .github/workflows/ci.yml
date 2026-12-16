@@ -148,7 +148,7 @@ jobs:
           lipo -archs "$app/Contents/MacOS/Darvazeh" | grep -q x86_64
           test -f "$app/Contents/Resources/fa.lproj/Localizable.strings"
           plutil -lint "$app/Contents/Resources/fa.lproj/Localizable.strings"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Darvazeh-macOS
           path: apps/macos/build/*.dmg
