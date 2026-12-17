@@ -1,5 +1,8 @@
 # Darvazeh for iPhone (planned)
 
+> Until this app exists, iPhone users use Shadowrocket with the config the proxy-list job publishes every
+> 30 minutes: [docs/ios.md](../../docs/ios.md).
+
 SwiftUI app with a Network Extension (`NEPacketTunnelProvider`) that routes only Iranian IP ranges, using
 [core](../../core) built with `gomobile bind` as `Darvazeh.xcframework`. Tracked in the "iOS" milestone.
 

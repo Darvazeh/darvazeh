@@ -4,7 +4,8 @@
 //	proxyscan -out DIR [-workers N] [-measure-workers N]
 //
 // DIR may hold history.json from the previous run; proxyscan updates it and
-// writes checked.json, checked.txt and history.json there. The "Proxy list"
+// writes checked.json, checked.txt, history.json and the Shadowrocket files
+// in ios/ (docs/ios.md) there. The "Proxy list"
 // workflow runs it every 30 minutes and publishes DIR on the proxy-list branch.
 package main
 
@@ -82,6 +83,19 @@ func run(ctx context.Context, out string, workers, mworkers int) error {
 	}
 	if err := writeJSON(filepath.Join(out, "history.json"), h); err != nil {
 		return err
+	}
+	if err := os.MkdirAll(filepath.Join(out, "ios"), 0o755); err != nil {
+		return err
+	}
+	domains := config.Defaults().IranDomains
+	for name, data := range map[string]string{
+		"ios/iran.conf":        scan.ShadowrocketConf(l, domains, false),
+		"ios/all.conf":         scan.ShadowrocketConf(l, domains, true),
+		"ios/subscription.txt": scan.Subscription(l),
+	} {
+		if err := os.WriteFile(filepath.Join(out, name), []byte(data), 0o644); err != nil {
+			return err
+		}
 	}
 	var txt strings.Builder
 	for _, c := range l.Proxies {

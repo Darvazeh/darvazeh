@@ -15,8 +15,9 @@ every 30 min   .github/workflows/proxy-list.yml
                     test each one exactly like an app does (opens digikala/aparat, exit IP in Iran)
                  2. scan.Measure each working server: latency (median of 3) and download speed
                  3. add the run to history.json (last 48 runs = one day) and compute uptime
-                 4. rank by score and push checked.json, checked.txt, history.json
-                    to the proxy-list branch (one commit, force-pushed)
+                 4. rank by score and push checked.json, checked.txt, history.json and the
+                    Shadowrocket files ios/iran.conf, ios/all.conf, ios/subscription.txt
+                    (docs/ios.md) to the proxy-list branch (one commit, force-pushed)
 
 on connect     apps (core/pool UpdateQuick, apps/linux pool.update_quick)
                1. download checked.json (a few KB)

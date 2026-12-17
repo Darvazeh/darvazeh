@@ -2,6 +2,7 @@ package scan
 
 import (
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/darvazeh/darvazeh/core/checker"
 	"github.com/darvazeh/darvazeh/core/internal/testproxy"
+	"github.com/darvazeh/darvazeh/core/sources"
 )
 
 func TestHistory(t *testing.T) {
@@ -67,5 +69,41 @@ func TestMeasure(t *testing.T) {
 	}
 	if lat, sp := Measure(context.Background(), "socks5://127.0.0.1:1"); lat != 0 || sp != 0 {
 		t.Fatalf("dead proxy measured %v %v", lat, sp)
+	}
+}
+
+func TestShadowrocket(t *testing.T) {
+	l := sources.CheckedList{Version: 1, Proxies: []sources.Checked{
+		{URL: "socks4://1.1.1.1:1080", City: "Tehran"},
+		{URL: "socks5://2.2.2.2:1080", City: "Tehran, Iran"},
+		{URL: "http://3.3.3.3:8080"},
+	}}
+	conf := ShadowrocketConf(l, []string{"digikala.com"}, false)
+	for _, want := range []string{
+		"IR 01 Tehran Iran = socks5, 2.2.2.2, 1080\n",
+		"IR 02 Iran = http, 3.3.3.3, 8080\n",
+		"Iran = url-test, IR 01 Tehran Iran, IR 02 Iran, url=",
+		"DOMAIN-SUFFIX, digikala.com, Iran\n",
+		"GEOIP, IR, Iran\nFINAL, DIRECT\n",
+		"update-url = https://raw.githubusercontent.com/darvazeh/darvazeh/proxy-list/ios/iran.conf\n",
+	} {
+		if !strings.Contains(conf, want) {
+			t.Fatalf("missing %q in\n%s", want, conf)
+		}
+	}
+	if strings.Contains(conf, "1.1.1.1") {
+		t.Fatal("socks4 in config")
+	}
+	if all := ShadowrocketConf(l, nil, true); !strings.HasSuffix(all, "[Rule]\nFINAL, Iran\n") {
+		t.Fatal(all)
+	}
+	sub, err := base64.StdEncoding.DecodeString(Subscription(l))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "socks://" + base64.RawURLEncoding.EncodeToString([]byte("2.2.2.2:1080")) + "?remarks=IR+01+Tehran+Iran\n" +
+		"http://" + base64.RawURLEncoding.EncodeToString([]byte("3.3.3.3:8080")) + "?remarks=IR+02+Iran\n"
+	if string(sub) != want {
+		t.Fatalf("got %q", sub)
 	}
 }
