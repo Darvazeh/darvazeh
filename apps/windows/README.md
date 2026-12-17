@@ -10,8 +10,8 @@ Windows 10 (1809+) and 11, x64 and Arm64. It follows [docs/design.md](../../docs
 
 ## Install
 
-Download `Darvazeh-<version>-windows-x64-setup.exe` (or `arm64`) from the
-[latest release](https://github.com/darvazeh/darvazeh/releases/latest) and run it: it installs for the
+Download [`Darvazeh-windows-x64-setup.exe`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-x64-setup.exe) (or
+[`arm64`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-arm64-setup.exe)) from the latest release and run it: it installs for the
 current user, without administrator rights. It is not code-signed yet, so SmartScreen may ask: choose
 **More info → Run anyway**. A portable `.zip` and `SHA256SUMS-windows.txt` are on the same page.
 

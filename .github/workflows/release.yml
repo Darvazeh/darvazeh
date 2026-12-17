@@ -3,9 +3,16 @@ name: Release
 # Every push to main updates a "release PR" with the next version and changelog,
 # computed from Conventional Commit messages. Merging that PR tags vX.Y.Z,
 # creates the GitHub release and attaches the install files.
+#
+# Run it by hand with a tag to rebuild and re-attach the install files of an existing release.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild the install files for (for example v1.2.0)
+        required: true
 
 permissions:
   contents: write
@@ -13,6 +20,7 @@ permissions:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       created: ${{ steps.rp.outputs.release_created }}
@@ -24,18 +32,42 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  assets:
+  # Which release to attach files to: the one release-please just made, or the tag given by hand.
+  target:
     needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.t.outputs.go }}
+      tag: ${{ steps.t.outputs.tag }}
+    steps:
+      - id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          CREATED: ${{ needs.release-please.outputs.created }}
+          RP_TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=${CREATED:-false}" >> "$GITHUB_OUTPUT"; echo "tag=$RP_TAG" >> "$GITHUB_OUTPUT"
+          fi
+
+  assets:
+    needs: target
+    if: needs.target.outputs.go == 'true'
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ needs.release-please.outputs.tag }}
+      TAG: ${{ needs.target.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - name: Linux app (source tarball with installer)
         run: |
           mkdir -p dist
-          git archive --format=tar.gz --prefix="darvazeh-${TAG#v}/" -o "dist/darvazeh-linux-${TAG#v}.tar.gz" HEAD \
+          git archive --format=tar.gz --prefix="darvazeh-${TAG#v}/" -o "dist/darvazeh-linux.tar.gz" HEAD \
             apps/linux assets scripts LICENSE README.md README.fa.md
       # darvazehd binaries are added here once core/ can actually connect (milestone "Go core").
       # Until then it only serves a placeholder API, and a download would mislead users.
@@ -48,17 +80,19 @@ jobs:
         run: gh release upload "$TAG" dist/* --clobber
 
   windows:
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: target
+    if: needs.target.outputs.go == 'true'
     runs-on: windows-latest
     env:
-      TAG: ${{ needs.release-please.outputs.tag }}
+      TAG: ${{ needs.target.outputs.tag }}
     defaults:
       run:
         shell: pwsh
         working-directory: apps/windows
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -69,12 +103,14 @@ jobs:
         run: ./build.ps1 -Version $env:TAG.TrimStart('v')
       - name: Installers
         run: ./installer/build.ps1 -Version $env:TAG.TrimStart('v')
+      # Asset names carry no version, so releases/latest/download/<name> always points at the newest build.
       - name: Portable zips and checksums
         run: |
           $ver = $env:TAG.TrimStart('v')
           foreach ($arch in 'x64', 'arm64') {
+            Move-Item "dist/Darvazeh-$ver-windows-$arch-setup.exe" "dist/Darvazeh-windows-$arch-setup.exe"
             Copy-Item ../../LICENSE "dist/$arch/LICENSE.txt"
-            Compress-Archive -Path "dist/$arch/*" -DestinationPath "dist/Darvazeh-$ver-windows-$arch-portable.zip"
+            Compress-Archive -Path "dist/$arch/*" -DestinationPath "dist/Darvazeh-windows-$arch-portable.zip"
           }
           Get-ChildItem dist/*.exe, dist/*.zip | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name
@@ -85,13 +121,15 @@ jobs:
         run: gh release upload $env:TAG (Get-ChildItem dist/*.exe, dist/*.zip, dist/SHA256SUMS-windows.txt) --clobber
 
   macos:
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: target
+    if: needs.target.outputs.go == 'true'
     runs-on: macos-latest
     env:
-      TAG: ${{ needs.release-please.outputs.tag }}
+      TAG: ${{ needs.target.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: core/go.mod
@@ -104,5 +142,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd apps/macos/build
-          shasum -a 256 Darvazeh-*.dmg > "Darvazeh-${TAG#v}-macos.sha256"
-          gh release upload "$TAG" Darvazeh-*.dmg "Darvazeh-${TAG#v}-macos.sha256" --clobber
+          # No version in the name, so releases/latest/download/Darvazeh-macos.dmg always works.
+          mv "Darvazeh-${TAG#v}.dmg" Darvazeh-macos.dmg
+          shasum -a 256 Darvazeh-macos.dmg > SHA256SUMS-macos.txt
+          gh release upload "$TAG" Darvazeh-macos.dmg SHA256SUMS-macos.txt --clobber

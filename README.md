@@ -51,7 +51,7 @@ Downloads are on the [latest release](https://github.com/darvazeh/darvazeh/relea
 
 ### Windows 10 and 11
 
-1. Download `Darvazeh-<version>-windows-x64-setup.exe` (or `arm64` for Windows on ARM).
+1. Download [`Darvazeh-windows-x64-setup.exe`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-x64-setup.exe) (or [`arm64`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-arm64-setup.exe) for Windows on ARM).
 2. Run it. It installs for your user only, so no administrator password is needed.
 3. Darvazeh starts in the notification area next to the clock. Click the gate icon and flip the switch.
 
@@ -61,7 +61,7 @@ A portable `.zip` is on the release page too.
 
 ### macOS 13 or later
 
-1. Download `Darvazeh-<version>.dmg` (works on Apple silicon and Intel) and drag Darvazeh to Applications.
+1. Download [`Darvazeh-macos.dmg`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-macos.dmg) (works on Apple silicon and Intel) and drag Darvazeh to Applications.
 2. The app is not notarized yet: the first time, right-click it and choose **Open**, or allow it in
    *System Settings → Privacy & Security → Open Anyway*.
 3. Darvazeh lives in the menu bar. The first run explains why macOS asks for the administrator password once.
