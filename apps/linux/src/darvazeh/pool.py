@@ -59,7 +59,38 @@ class Pool:
         return (time.time() - self.last_update) / 3600 if self.last_update else 1e9
 
 
+QUICK_LIMIT = 60  # servers of the checked list tested on a quick update
+
+
 def update(pool, ranges, progress=lambda done, total, msg: None, stop=None, workers=40, timeout=10):
+    """Refresh the pool: first from the checked list (seconds), else from every list (minutes)."""
+    if sources.CHECKED_URL:
+        try:
+            res = update_quick(pool, ranges, progress, stop, workers, timeout)
+        except Exception as e:
+            config.log(f"checked list unavailable ({e}), testing every list instead")
+        else:
+            if res is None or res[1] > 0:
+                return res
+            config.log("no server of the checked list works from here, testing every list instead")
+    return update_full(pool, ranges, progress, stop, workers, timeout)
+
+
+def update_quick(pool, ranges, progress=lambda done, total, msg: None, stop=None, workers=40, timeout=10):
+    """Test the checked list, your own servers and the ones that worked last time."""
+    progress(0, 0, "Downloading the checked server list ...")
+    checked = sources.fetch_checked()
+    ranges.load()
+    candidates = {u: "checked" for u in checked[:QUICK_LIMIT]}
+    config.log(f"checked list: {len(checked)} servers, testing the best {len(candidates)}")
+    for u in sources.read_custom():
+        candidates[u] = "custom"
+    for e in pool.ranked():
+        candidates.setdefault(e["url"], e.get("source", "previous"))
+    return _test_and_save(pool, candidates, ranges, progress, stop, workers, timeout)
+
+
+def update_full(pool, ranges, progress=lambda done, total, msg: None, stop=None, workers=40, timeout=10):
     """Download every source, keep Iranian candidates, test them all, save the pool."""
     ranges.load()
     candidates = {}
@@ -84,7 +115,10 @@ def update(pool, ranges, progress=lambda done, total, msg: None, stop=None, work
         candidates[u] = "custom"
     for u in list(pool.entries):
         candidates.setdefault(u, pool.entries[u].get("source", "previous"))
+    return _test_and_save(pool, candidates, ranges, progress, stop, workers, timeout)
 
+
+def _test_and_save(pool, candidates, ranges, progress, stop, workers, timeout):
     total = len(candidates)
     done = ok = 0
     progress(0, total, f"Testing {total} Iranian candidates ...")
@@ -104,7 +138,7 @@ def update(pool, ranges, progress=lambda done, total, msg: None, stop=None, work
             if stop and stop.is_set():
                 for g in futs:
                     g.cancel()
-                break
+                return None
     checker.geo_fill(pool.ranked())
     pool.last_update = time.time()
     pool.prune()

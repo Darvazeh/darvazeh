@@ -36,3 +36,26 @@ def test_iran_ranges_lookup():
     assert r.contains("2.188.1.1")
     assert not r.contains("8.8.8.8")
     assert not r.contains("not-an-ip")
+
+
+def test_parse_checked_keeps_valid_urls_in_order():
+    text = json.dumps({"version": 1, "updated": 5, "proxies": [
+        {"url": "socks5://1.2.3.4:1080"}, {"url": "junk"}, {"url": "1.1.1.1:80"},
+        {"url": "socks5://1.2.3.4:1080"}, {"url": "http://5.6.7.8:80"}]})
+    assert sources.parse_checked(text) == (5, ["socks5://1.2.3.4:1080", "http://5.6.7.8:80"])
+
+
+def test_parse_checked_rejects_unknown_version():
+    import pytest
+    with pytest.raises(ValueError):
+        sources.parse_checked(json.dumps({"version": 2}))
+
+
+def test_fetch_checked_refuses_stale_list(monkeypatch):
+    import time
+
+    import pytest
+    old = json.dumps({"version": 1, "updated": time.time() - 13 * 3600, "proxies": []})
+    monkeypatch.setattr(sources, "fetch", lambda url, timeout=25: old)
+    with pytest.raises(ValueError):
+        sources.fetch_checked()

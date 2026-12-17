@@ -303,10 +303,16 @@ func (c *Controller) Connect() {
 
 func (c *Controller) connect(ctx context.Context) bool {
 	s := c.Settings()
+	var best []string
 	if c.Pool.AgeHours() > s.AutoUpdateHours || len(c.Pool.Ranked()) == 0 {
 		c.updateList(ctx)
+		// Every server was just tested: no need to test the best ones again.
+		for _, e := range c.Pool.Ranked() {
+			best = append(best, e.URL)
+		}
+	} else {
+		best = c.quickPick(ctx, 15)
 	}
-	best := c.quickPick(ctx, 15)
 	if len(best) == 0 && ctx.Err() == nil {
 		c.logf("None of the saved servers answered - updating the list ...")
 		c.updateList(ctx)

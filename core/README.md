@@ -12,6 +12,7 @@ The Go core shared by every Darvazeh app. It does everything that is the same on
 | `sources` | download public lists, keep Iranian IPs | `sources.py` (done) |
 | `upstream` | connect through an HTTP, SOCKS4 or SOCKS5 proxy | `relay.connect_via()` (done) |
 | `checker`, `pool` | test each server (opens an Iranian site, exits from Iran), rank them | `checker.py`, `pool.py` (done, no `curl` needed) |
+| `scan` | build the pre-tested server list every 30 minutes on GitHub Actions (`cmd/proxyscan`, [docs](../docs/proxy-list.md)) | new |
 | `relay` | local HTTP/CONNECT proxy, Iran-only routing, racing and failover | `relay.py` (done) |
 | `controller` | connect/disconnect, health checks, scheduled refresh | `controller.py` (done) |
 | `tun` | VPN mode for iOS and Android (packets to proxy connections) | new |

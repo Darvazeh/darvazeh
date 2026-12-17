@@ -1,0 +1,90 @@
+name: Proxy list
+
+# Tests every public Iranian proxy candidate and publishes the working ones,
+# best first, on the proxy-list branch:
+#   https://raw.githubusercontent.com/darvazeh/darvazeh/proxy-list/checked.json
+# Apps download that file first when they connect (core/sources/checked.go),
+# so they test a few dozen servers instead of thousands. See docs/proxy-list.md.
+
+on:
+  schedule:
+    # Every 30 minutes, off the top of the hour (GitHub delays runs at :00).
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'core/scan/**'
+      - 'core/cmd/proxyscan/**'
+      - 'core/pool/**'
+      - 'core/checker/**'
+      - 'core/sources/**'
+      - '.github/workflows/proxy-list.yml'
+
+permissions:
+  contents: write   # push the proxy-list branch
+
+concurrency:
+  group: proxy-list-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+
+      - name: Previous history
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin proxy-list 2>/dev/null; then
+            git show FETCH_HEAD:history.json > out/history.json || rm -f out/history.json
+          fi
+
+      - name: Scan
+        working-directory: core
+        run: go run ./cmd/proxyscan -out ../out
+
+      - name: Summary
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json
+          l = json.load(open("out/checked.json"))
+          print(f"**{len(l['proxies'])}** working servers out of {l['tested']} candidates\n")
+          print("| # | Server | Score | Uptime | Latency | Speed | City | ISP |")
+          print("|---|---|---|---|---|---|---|---|")
+          for i, p in enumerate(l["proxies"][:20], 1):
+              print(f"| {i} | `{p['url']}` | {p['score']} | {p['uptime']:.0%} of {p['checks']} | "
+                    f"{p['latency']} s | {p['speed_kbps']:.0f} KB/s | {p['city']} | {p['isp']} |")
+          EOF
+
+      - name: Publish
+        # Only scheduled and manual runs on main publish; pull requests just test the scan.
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > README.md <<'EOF'
+          # Checked Iranian proxies
+
+          Written every 30 minutes by the [Proxy list](../../actions/workflows/proxy-list.yml) workflow
+          (`core/cmd/proxyscan`). Each server opened an Iranian site and its traffic left from Iran.
+
+          - `checked.json`: working servers, best first, with latency, speed and uptime (see `docs/proxy-list.md` on main)
+          - `checked.txt`: the same servers, one per line
+          - `history.json`: per-server results of the last 48 runs
+
+          Latency and speed are measured from GitHub's runners, outside Iran: use them to compare servers.
+          This branch is rewritten on every run; do not branch from it.
+          EOF
+          git init -q -b proxy-list
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Checked proxy list $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" proxy-list

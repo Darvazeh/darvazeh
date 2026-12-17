@@ -59,3 +59,14 @@ func TestCustom(t *testing.T) {
 		t.Fatal("HostOf")
 	}
 }
+
+func TestParseChecked(t *testing.T) {
+	l, err := ParseChecked([]byte(`{"version":1,"updated":5,"tested":3,"proxies":[
+		{"url":"socks5://1.2.3.4:1080","score":0.9},{"url":"junk"},{"url":"socks5://1.2.3.4:1080"},{"url":"http://5.6.7.8:80"}]}`))
+	if err != nil || len(l.Proxies) != 2 || l.Proxies[0].Score != 0.9 || l.Proxies[1].URL != "http://5.6.7.8:80" {
+		t.Fatalf("%+v %v", l, err)
+	}
+	if _, err := ParseChecked([]byte(`{"version":2}`)); err == nil {
+		t.Fatal("unknown version accepted")
+	}
+}
