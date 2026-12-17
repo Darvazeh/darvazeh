@@ -66,6 +66,10 @@ A portable `.zip` is on the release page too.
    *System Settings → Privacy & Security → Open Anyway*.
 3. Darvazeh lives in the menu bar. The first run explains why macOS asks for the administrator password once.
 
+### iPhone and iPad
+
+No app yet: use **Shadowrocket** with our ready-made config, rebuilt every 30 minutes from servers that work. Scan one QR code: [docs/ios.md](docs/ios.md).
+
 ### Linux and Steam Deck
 
 Requirements: Python 3.10+, `curl` and GTK 4 for Python (preinstalled on SteamOS, Fedora and most KDE/GNOME desktops).
@@ -112,7 +116,7 @@ Browsers get a PAC file once: *use 127.0.0.1:8899, and if it doesn't answer go d
 
 **A site still says "access denied".** Switch to *all traffic* mode, or pick another server. If it still fails, [report the site](https://github.com/darvazeh/darvazeh/issues/new?template=site_not_working.yml).
 
-**Windows / macOS / iPhone / Android?** Windows and macOS are here (see [Install](#install)). iPhone and Android are in progress on the same Go core ([`core/`](core)); see [apps](apps) for the status of each. Contributions are welcome.
+**Windows / macOS / iPhone / Android?** Windows and macOS are here (see [Install](#install)). On iPhone, use Shadowrocket with our config ([docs/ios.md](docs/ios.md)). Native iPhone and Android apps are in progress on the same Go core ([`core/`](core)); see [apps](apps) for the status of each. Contributions are welcome.
 
 ## Contributing
 

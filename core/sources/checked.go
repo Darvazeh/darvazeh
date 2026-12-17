@@ -12,7 +12,10 @@ import (
 // minutes: only servers that work and exit from Iran, best first. Starting
 // from it, connecting tests a few dozen servers instead of thousands.
 // "" turns it off (then every update downloads and tests the raw lists).
-var CheckedURL = gh + "darvazeh/darvazeh/proxy-list/checked.json"
+var CheckedURL = CheckedBase + "checked.json"
+
+// CheckedBase is where the job publishes its files (the proxy-list branch).
+const CheckedBase = gh + "darvazeh/darvazeh/proxy-list/"
 
 // CheckedMaxAge is how old the checked list may be before it is ignored
 // (the job stopped running), and the raw lists are used instead.
