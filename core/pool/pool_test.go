@@ -1,10 +1,19 @@
 package pool
 
 import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/darvazeh/darvazeh/core/checker"
 	"github.com/darvazeh/darvazeh/core/config"
+	"github.com/darvazeh/darvazeh/core/internal/testproxy"
+	"github.com/darvazeh/darvazeh/core/sources"
 )
 
 func TestRecordRankSaveLoad(t *testing.T) {
@@ -44,5 +53,35 @@ func TestPrune(t *testing.T) {
 	p.Prune()
 	if len(p.URLs()) != 0 {
 		t.Fatal("not pruned")
+	}
+}
+
+// UpdateQuick tests only the checked list and keeps what works.
+func TestUpdateQuick(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") }))
+	defer site.Close()
+	ipapi := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"status":"success","query":"5.6.7.8","countryCode":"IR","city":"Tehran","isp":"TCI"}`)
+	}))
+	defer ipapi.Close()
+	proxy, _ := testproxy.Socks5(t)
+	list := fmt.Sprintf(`{"version":1,"updated":%d,"proxies":[{"url":"socks5://%s"},{"url":"socks5://127.0.0.1:1"}]}`,
+		time.Now().Unix(), proxy)
+	checked := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, list) }))
+	defer checked.Close()
+	oldSites, oldIP, oldURL := checker.IranSites, checker.IPCheckURL, sources.CheckedURL
+	checker.IranSites, checker.IPCheckURL, sources.CheckedURL = []string{site.URL}, ipapi.URL, checked.URL
+	defer func() { checker.IranSites, checker.IPCheckURL, sources.CheckedURL = oldSites, oldIP, oldURL }()
+
+	d := config.New(t.TempDir())
+	_ = d.Ensure()
+	_ = os.WriteFile(d.IRRanges(), []byte("5.0.0.0/8\n"), 0o644) // fresh: not downloaded
+	p := Load(d)
+	total, ok, err := p.Update(context.Background(), &sources.Ranges{}, func(int, int, string) {})
+	if err != nil || total != 2 || ok != 1 {
+		t.Fatalf("total %d ok %d err %v", total, ok, err)
+	}
+	if r := p.Ranked(); len(r) != 1 || r[0].City != "Tehran" || !p.Updated() {
+		t.Fatalf("ranked %+v", r)
 	}
 }

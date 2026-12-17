@@ -179,9 +179,59 @@ type Progress func(done, total int, msg string)
 // Workers is how many proxies are tested at once.
 var Workers = 40
 
-// Update downloads every source, keeps Iranian candidates, tests them all and saves.
+// QuickLimit is how many servers of the checked list a quick update tests.
+var QuickLimit = 60
+
+// Update refreshes the list. It first tries the checked list (sources.CheckedURL:
+// a few dozen servers that already worked minutes ago, a few seconds to test),
+// and does a full update only when that list is unavailable or none of it works.
 // It returns the number of candidates and of working proxies.
 func (p *Pool) Update(ctx context.Context, ranges *sources.Ranges, progress Progress) (total, ok int, err error) {
+	if sources.CheckedURL != "" {
+		total, ok, err = p.UpdateQuick(ctx, ranges, progress)
+		if (err == nil && ok > 0) || ctx.Err() != nil {
+			return total, ok, err
+		}
+		if err != nil {
+			p.dir.Log(fmt.Sprintf("checked list unavailable (%v), testing every list instead", err))
+		} else {
+			p.dir.Log("no server of the checked list works from here, testing every list instead")
+		}
+	}
+	return p.UpdateFull(ctx, ranges, progress)
+}
+
+// UpdateQuick tests the checked list, your own servers and the ones that
+// worked last time, and saves.
+func (p *Pool) UpdateQuick(ctx context.Context, ranges *sources.Ranges, progress Progress) (total, ok int, err error) {
+	d := p.dir
+	progress(0, 0, "Downloading the checked server list ...")
+	l, err := sources.FetchChecked(ctx, sources.CheckedURL)
+	if err != nil {
+		return 0, 0, err
+	}
+	ranges.Refresh(ctx, d)
+	candidates := map[string]string{}
+	for i, c := range l.Proxies {
+		if i >= QuickLimit {
+			break
+		}
+		candidates[c.URL] = "checked"
+	}
+	d.Log(fmt.Sprintf("checked list: %d servers, testing the best %d", len(l.Proxies), len(candidates)))
+	for _, u := range sources.ReadCustom(d) {
+		candidates[u] = "custom"
+	}
+	for _, e := range p.Ranked() {
+		if _, seen := candidates[e.URL]; !seen {
+			candidates[e.URL] = e.Source
+		}
+	}
+	return p.testAndSave(ctx, candidates, ranges, progress)
+}
+
+// UpdateFull downloads every source, keeps Iranian candidates, tests them all and saves.
+func (p *Pool) UpdateFull(ctx context.Context, ranges *sources.Ranges, progress Progress) (total, ok int, err error) {
 	d := p.dir
 	ranges.Refresh(ctx, d)
 	candidates := map[string]string{}
@@ -219,6 +269,12 @@ func (p *Pool) Update(ctx context.Context, ranges *sources.Ranges, progress Prog
 			candidates[u] = s
 		}
 	}
+	return p.testAndSave(ctx, candidates, ranges, progress)
+}
+
+func (p *Pool) testAndSave(ctx context.Context, candidates map[string]string, ranges *sources.Ranges,
+	progress Progress) (total, ok int, err error) {
+	d := p.dir
 	total = len(candidates)
 	progress(0, total, fmt.Sprintf("Testing %d Iranian candidates ...", total))
 	ok = p.Test(ctx, candidates, ranges, 10*time.Second, func(done, good int) {

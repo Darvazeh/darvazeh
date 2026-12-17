@@ -41,6 +41,12 @@ DEFAULT_SOURCES = [
      "url": "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt"},
 ]
 
+# Servers the "Proxy list" GitHub job tested in the last 30 minutes, best first
+# (core/cmd/proxyscan, docs/proxy-list.md). Tried first on every update, so
+# connecting tests a few dozen servers instead of thousands. "" turns it off.
+CHECKED_URL = "https://raw.githubusercontent.com/darvazeh/darvazeh/proxy-list/checked.json"
+CHECKED_MAX_AGE = 12 * 3600  # older means the job stopped: use the raw lists
+
 IR_RANGES_URL = "https://www.ipdeny.com/ipblocks/data/countries/ir.zone"
 IR_RANGES_MAX_AGE = 7 * 24 * 3600  # refresh Iranian IP blocks weekly
 
@@ -171,3 +177,25 @@ class IranRanges:
             return False
         i = bisect.bisect_right(self.starts, v) - 1
         return i >= 0 and v <= self.ends[i]
+
+
+def parse_checked(text):
+    """Server URLs of checked.json, best first. Raises ValueError if it is not one."""
+    data = json.loads(text)
+    if not isinstance(data, dict) or data.get("version") != 1:
+        raise ValueError("unknown checked list version")
+    out = []
+    for p in data.get("proxies") or []:
+        m = _LINE.match(str(p.get("url", "")).strip())
+        u = m and m.group(1) and normalize(m.group(1), m.group(2), m.group(3))
+        if u and u not in out:
+            out.append(u)
+    return data.get("updated", 0), out
+
+
+def fetch_checked(url=None):
+    """Download the checked list; raises if it is unavailable or stale."""
+    updated, urls = parse_checked(fetch(url or CHECKED_URL))
+    if time.time() - updated > CHECKED_MAX_AGE:
+        raise ValueError(f"checked list is {(time.time() - updated) / 3600:.0f} hours old")
+    return urls

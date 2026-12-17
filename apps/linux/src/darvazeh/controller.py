@@ -138,7 +138,9 @@ class Controller:
     def _connect(self):
         if self.pool.age_hours() > self.settings["auto_update_hours"] or not self.pool.ranked():
             self.update_list()
-        best = self._quick_pick(15)
+            best = [e["url"] for e in self.pool.ranked()]  # all just tested
+        else:
+            best = self._quick_pick(15)
         if not best:
             self.emit("log", "None of the saved servers answered - updating the list ...")
             self.update_list()
