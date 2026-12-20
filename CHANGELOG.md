@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0](https://github.com/Darvazeh/darvazeh/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+
+### Features
+
+* **core:** pre-tested proxy list from a scheduled job for fast connect ([#38](https://github.com/Darvazeh/darvazeh/issues/38)) ([9bead9c](https://github.com/Darvazeh/darvazeh/commit/9bead9ccf21b1690cf1267f9834c07b5ec5f8e67))
+* **ios:** Shadowrocket config, subscription and QR codes from the checked list ([#41](https://github.com/Darvazeh/darvazeh/issues/41)) ([b5638c2](https://github.com/Darvazeh/darvazeh/commit/b5638c23cb14003c12d28e23ab0c6807d9e0b409))
+
 ## [1.2.0](https://github.com/Darvazeh/darvazeh/compare/v1.1.0...v1.2.0) (2026-12-16)
 
 
