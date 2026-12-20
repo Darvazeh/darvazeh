@@ -54,7 +54,7 @@
 
 ### ویندوز ۱۰ و ۱۱
 
-۱. فایل `Darvazeh-<version>-windows-x64-setup.exe` را دانلود کنید (برای ویندوزِ ARM نسخه‌ی `arm64`).<br>
+۱. فایل [`Darvazeh-windows-x64-setup.exe`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-x64-setup.exe) را دانلود کنید (برای ویندوزِ ARM نسخه‌ی [`arm64`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-windows-arm64-setup.exe)).<br>
 ۲. اجرایش کنید. فقط برای کاربر شما نصب می‌شود و رمز ادمین نمی‌خواهد.<br>
 ۳. دروازه کنار ساعت ظاهر می‌شود. روی آیکون دروازه بزنید و سوئیچ را روشن کنید.
 
@@ -62,7 +62,7 @@
 
 ### مک (macOS 13 به بالا)
 
-۱. فایل `Darvazeh-<version>.dmg` را دانلود کنید (برای Apple silicon و Intel) و دروازه را به Applications بکشید.<br>
+۱. فایل [`Darvazeh-macos.dmg`](https://github.com/darvazeh/darvazeh/releases/latest/download/Darvazeh-macos.dmg) را دانلود کنید (برای Apple silicon و Intel) و دروازه را به Applications بکشید.<br>
 ۲. برنامه هنوز notarize نشده: بار اول روی آن راست‌کلیک کنید و **Open** را بزنید، یا از *System Settings › Privacy & Security* گزینه‌ی **Open Anyway** را بزنید.<br>
 ۳. دروازه در نوار منوی بالای صفحه است. بار اول توضیح می‌دهد چرا مک یک بار رمز ادمین می‌خواهد.
 
