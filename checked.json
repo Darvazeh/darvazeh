@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "updated": 1798887311,
+ "tested": 272,
+ "proxies": [
+  {
+   "url": "http://178.252.171.230:8080",
+   "exit_ip": "178.252.171.230",
+   "city": "Golsār",
+   "isp": "GOSTARESH-E-ERTEBATAT-E MABNA COMPANY (Private Joint Stock)",
+   "latency": 1.07,
+   "speed_kbps": 318,
+   "uptime": 0.23,
+   "checks": 48,
+   "score": 0.318
+  }
+ ]
+}
